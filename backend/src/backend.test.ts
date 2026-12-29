@@ -5,7 +5,7 @@ import { getPlatformProxy } from 'wrangler';
 import { MAX_OPEN_CHECKOUTS } from './checkout';
 import type { Env } from './env';
 import worker from './index';
-import { shippingPence, variants } from './products';
+import { variants } from '../../src/domain/shop';
 
 const SITE = 'https://staging--paperseal.netlify.app';
 const PRINT = 'PS-PR-001:large';
@@ -167,16 +167,14 @@ describe('products', () => {
   it('sells every product page and no commission', () => {
     expect(variants.size).toBe(66);
     expect(variants.get(PRINT)).toEqual({
-      name: 'New Eastbourne Flower Bed (A3)',
+      title: 'New Eastbourne Flower Bed',
+      detail: 'A3',
+      path: '/artworks/new-eastbourne-flower-bed-ps-pr-001',
+      image: expect.stringMatching(/mock-a3-.*\.jpg$/),
       unitPence: 2800,
     });
     expect(variants.get(CARD)?.unitPence).toBe(200);
     expect(variants.has('PS-PR-005:small')).toBe(false);
-  });
-
-  it('charges £2.99 for delivery below £45', () => {
-    expect(shippingPence(4499)).toBe(299);
-    expect(shippingPence(4500)).toBe(0);
   });
 });
 
@@ -213,7 +211,7 @@ describe('checkout', () => {
       'phone_number_collection[enabled]': 'true',
       'payment_method_types[0]': 'card',
       'metadata[order_id]': order.orderId,
-      success_url: `${SITE}/order-confirmed`,
+      success_url: `${SITE}/order-confirmed?order=${order.orderId}`,
       cancel_url: `${SITE}/cart`,
     });
     const minutes = (Number(body.get('expires_at')) - Date.now() / 1000) / 60;

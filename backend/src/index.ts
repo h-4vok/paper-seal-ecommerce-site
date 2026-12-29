@@ -1,7 +1,7 @@
 import { checkout, closeStaleOrders } from './checkout';
 import type { Env } from './env';
 import { findOrder, listStock, markPaid, release } from './orders';
-import { variants } from './products';
+import { variants } from '../../src/domain/shop';
 import { readEvent } from './stripe';
 
 /** Enough to say "only 2 left" without publishing how much there is or how fast it sells. */

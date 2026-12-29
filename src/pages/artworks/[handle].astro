@@ -1,4 +1,5 @@
 ---
+import AddToCart from '../../components/AddToCart.astro';
 import ArtworkPicture from '../../components/ArtworkPicture.astro';
 import ArtworkMockupPicture from '../../components/ArtworkMockupPicture.astro';
 import ArtworkWatermark from '../../components/ArtworkWatermark.astro';
@@ -8,7 +9,6 @@ import {
   mockupImagePath,
   productGallery,
   productStructuredData,
-  snipcartItemAttributes,
   type Artwork,
 } from '../../domain/catalogue';
 import { copy, copyText } from '../../content/copy';
@@ -28,7 +28,6 @@ const showFramingSelector = false;
 const canonical = `/artworks/${artwork.handle}`;
 const siteOrigin = Astro.site ?? Astro.url.origin;
 const shareImage = mockupImagePath(artwork, 'a3');
-const snipcartAttributes = snipcartItemAttributes(artwork, shareImage, canonical);
 const selectSizeCta = productLabels.selectSizeCta;
 const selectSizePrompt = productLabels.selectSizePrompt;
 const unselectedPrice = productLabels.unselectedPrice;
@@ -91,6 +90,7 @@ const gallery = productGallery(artwork).map((image) => {
     data-share-opened={productLabels.shareOpened}
     data-size-options={JSON.stringify(product.sizes)}
     data-framing-options={JSON.stringify(product.framing)}
+    data-sku={artwork.sku}
     data-artwork-prices={JSON.stringify(artwork.price)}
     data-add-to-cart-template={productLabels.addToCart}
   >
@@ -282,29 +282,7 @@ const gallery = productGallery(artwork).map((image) => {
             {selectSizePrompt}
           </p>
         </form>
-        <div class="product-add-to-cart-container">
-          <button
-            class="button-link button-link--darkblue product-add-to-cart snipcart-add-item"
-            type="button"
-            aria-label={selectSizePrompt}
-            disabled
-            {...snipcartAttributes}
-          >
-            <svg
-              class="product-add-to-cart__icon"
-              viewBox="0 0 24 24"
-              aria-hidden="true"
-              focusable="false"
-            >
-              <path d="M6.5 8h11l1 13h-13l1-13Z" />
-              <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-            </svg>
-            <span class="product-add-to-cart__label">{selectSizeCta}</span>
-            <span class="product-add-to-cart__price" data-add-to-cart-price>
-              {unselectedPrice}
-            </span>
-          </button>
-        </div>
+        <AddToCart label={selectSizeCta} price={unselectedPrice} ariaLabel={selectSizePrompt} />
         <div class="product-actions" aria-label={productLabels.shareGroup}>
           <button class="text-link" type="button" data-share>
             {productLabels.share}
@@ -353,7 +331,7 @@ const gallery = productGallery(artwork).map((image) => {
     productRoot?.getAttribute('data-artwork-prices') ?? '{}',
   ) as Record<string, number>;
   const addToCartTemplate = productRoot?.getAttribute('data-add-to-cart-template') ?? '';
-  const addToCartButton = document.querySelector<HTMLButtonElement>('.snipcart-add-item');
+  const addToCartButton = document.querySelector<HTMLButtonElement>('[data-add-to-cart]');
   const linkCopiedMessage = productRoot?.getAttribute('data-link-copied') ?? '';
   const shareOpenedMessage = productRoot?.getAttribute('data-share-opened') ?? '';
   const gallery = document.querySelector('[data-gallery]');
@@ -484,8 +462,9 @@ const gallery = productGallery(artwork).map((image) => {
       addToCartButton.setAttribute('aria-label', updatedLabel);
       const priceLabel = addToCartButton.querySelector('[data-add-to-cart-price]');
       if (priceLabel) priceLabel.textContent = updatedLabel.split('—').slice(1).join('—').trim();
-      addToCartButton.setAttribute('data-item-custom1-value', size.label);
+      addToCartButton.dataset.variantId = `${productRoot?.getAttribute('data-sku')}:${size.id}`;
       addToCartButton.disabled = false;
+      addToCartButton.dispatchEvent(new Event('variantchange'));
     }
     const sizeDescription = size ? `${size.label}, ${size.dimensions}` : '';
     optionAnnouncement.textContent = `${[sizeDescription, frame?.label].filter(Boolean).join(', ')}${selectionSuffix}`;

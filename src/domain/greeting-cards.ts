@@ -130,17 +130,6 @@ export function greetingCardPagePath(card: GreetingCard): string {
   return productPagePath(card.family, card.handle);
 }
 
-export function greetingCardSnipcartAttributes(card: GreetingCard, image: string) {
-  return {
-    'data-item-id': card.sku,
-    'data-item-description': card.description,
-    'data-item-name': card.title,
-    'data-item-image': image,
-    'data-item-url': greetingCardPagePath(card),
-    'data-item-price': card.price.toFixed(2),
-  };
-}
-
 export function greetingCardStructuredData(card: GreetingCard, canonical: string, image: string) {
   return {
     '@context': 'https://schema.org',

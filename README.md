@@ -1,6 +1,6 @@
 # The Paper Seal Studio - Ecommerce platform
 
-The Paper Seal Studio is an art boutique storefront in its earliest implementation stage. The MVP presents a considered, editorial shopping experience and uses Snipcart for commerce.
+The Paper Seal Studio is an art boutique storefront in its earliest implementation stage. The MVP presents a considered, editorial shopping experience and takes payments through Stripe.
 
 This repository currently provides the project foundation: Astro static rendering, a custom design-system boundary, Vitest, quality gates, GitHub Actions, and Netlify deployment configuration. The visible product is intentionally a small coming-soon page until the feature epics are implemented.
 
@@ -19,43 +19,23 @@ Reusable interface components follow Atomic Design. The component inventory and 
 
 Read [`AGENTS.md`](./AGENTS.md) and [`CONTEXT.md`](./CONTEXT.md) before making project changes.
 
-## Snipcart Test cart
+## Cart and checkout
 
-The header bag opens Snipcart's real empty side cart. `SnipcartIntegration.astro`
-configures GBP and loads Snipcart on demand; the cart button and count badge use
-Snipcart's documented CSS hooks. Products and payment setup are outside this milestone.
-Issue #53 supersedes the earlier Shopify cart direction for this integration.
+The cart lives in the visitor's browser (`src/lib/cart.ts`) and is shown on `/cart`. The shop backend in
+[`backend/`](./backend/README.md) checks prices, reserves stock and opens Stripe's payment page.
 
-### Local setup
+Set `PUBLIC_SHOP_API_URL` to the backend's address in an ignored `.env.local` file, or in Netlify under
+**Project configuration → Environment variables** with scope **Builds**. Without it the cart works but
+payment stays closed. Astro embeds the value at build time, so rebuild after changing it.
 
-Select **Test** in Snipcart, then copy the **public Test API key** from Account → API keys.
-Create an ignored `.env.local` file in the repository root:
+To try a whole purchase locally, start the backend as its README describes, set
+`PUBLIC_SHOP_API_URL=http://localhost:8787` and run `bun run dev`. In Stripe test mode, pay with
+**4242 4242 4242 4242**, any future expiry date and any CVC.
 
-```dotenv
-PUBLIC_SNIPCART_TEST_API_KEY=<your public Test API key>
-```
+## Netlify and analytics
 
-Run `bun run dev` and open `http://localhost:4321`. Restart the dev server after changing
-the key. For a static build, set the key before `bun run build`, then use `bun run preview`.
-The key is intentionally browser-visible; never use a secret key or a Live key here.
-The Test/Live dashboard toggle does not change a site's operating mode: its key does.
-
-Missing or invalid keys do not block a build. Snipcart reports configuration errors in
-the browser. The bag uses Snipcart's documented `snipcart-checkout` class to open the
-cart; its badge uses `snipcart-items-count` for the live item count. Snipcart loads on
-first interaction (or after 2,750 ms). This integration does not create
-products, variants, a Shopify cart, checkout, payments, an order-history route or
-redirection.
-
-### Netlify staging and Deploy Previews
-
-Use the existing **paperseal** project, with `main` as its production branch and
-`staging` enabled as a branch deploy. Keep Deploy Previews enabled for pull requests.
-
-In **Project configuration → Environment variables**, add `PUBLIC_SNIPCART_TEST_API_KEY`
-with scope **Builds**. Set its public Test key value for the specific branch `staging`
-and for **Deploy Previews**. Do not configure a Live key or a Production value for this
-milestone. Do not put actual values in `netlify.toml` or commit `.env.local`.
+The **paperseal** project uses `main` as its production branch, with `staging` as a branch deploy and
+Deploy Previews for pull requests.
 
 If using Umami, add `PUBLIC_UMAMI_URL` (the Umami script URL, for example
 `https://analytics.example.com/script.js`) and `PUBLIC_UMAMI_WEBSITE_ID` (the website ID)
@@ -64,34 +44,7 @@ scope to **Builds**, then select the `staging` branch and **Deploy Previews** as
 deploy contexts. These are optional: the storefront loads Umami only when both values
 are set and the script URL uses HTTPS. For Umami Cloud, use
 `https://cloud.umami.is/script.js`; for self-hosted Umami, copy the script URL from
-the site's Tracking code. Empty or invalid values do not block a build. Configure the public Snipcart Test
-key there as described above; never add a Snipcart secret or Live key to the frontend.
-
-Trigger a fresh build/deploy after setting or changing the variable. Astro embeds the
-public configuration at build time; changing Netlify variables cannot update an existing
-static deployment. Netlify builds do not read your local `.env.local`.
-
-In Snipcart **Test → Domains and URLs**, retain `staging.paperseal.uk` and
-`staging--paperseal.netlify.app`. Add the concrete Deploy Preview hostnames being tested
-(for example, `deploy-preview-<PR number>--paperseal.netlify.app`); do not assume wildcard
-support. Once the integration is deployed, set the Test Redirect URL to
-`https://staging.paperseal.uk/`. No additional order-history route is needed.
-
-### Verification
-
-Vitest checks application behavior without requiring Snipcart credentials or external CDN
-availability. It is not evidence that the real Snipcart account is configured correctly.
-
-For a manual payment in Snipcart Test mode, use **4242 4242 4242 4242** with any future
-expiry date and a three-digit CVC. See Snipcart's
-[payment testing guide](https://docs.snipcart.com/v3/testing/payments). Keep these test
-credentials in project documentation rather than the checkout UI.
-
-References: [installation](https://docs.snipcart.com/v3/setup/installation),
-[SDK](https://docs.snipcart.com/v3/sdk/api),
-[Test environment](https://docs.snipcart.com/v3/testing/environment),
-[domains and redirect](https://docs.snipcart.com/v3/dashboard/domains-urls),
-[Netlify variables](https://docs.netlify.com/build/environment-variables/get-started/).
+the site's Tracking code. Empty or invalid values do not block a build.
 
 For editable UI copy, see [`content/COPY_WORKFLOW.md`](./content/COPY_WORKFLOW.md).
 Copy/localisation sources are YAML-only under `content/copy/en-GB`; repository JSON remains reserved for technical tooling and generated data.

@@ -123,8 +123,8 @@ keep their existing `artwork-detail` archetype and `/artworks/<handle>` routes.
 
 Product pages are static Astro routes generated from family-specific catalogue data. They expose
 unique metadata and structured product data, include their indexable routes in the sitemap, and
-connect purchase buttons to Snipcart with stable SKUs and prices. Stock and availability enforcement
-remain a separate Snipcart configuration task. Add a product by assigning its family and required
+connect purchase buttons to the cart with stable SKUs and prices. The shop backend enforces stock and
+availability: run its seed command after adding a product. Add a product by assigning its family and required
 family-specific fields in `artworks.yaml`, then run `bun run content:build`.
 
 # Editorial copy workflow

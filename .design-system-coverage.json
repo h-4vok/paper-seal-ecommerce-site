@@ -19,10 +19,6 @@
       "reason": "head-only metadata primitive; not a reusable visual component"
     },
     {
-      "name": "SnipcartIntegration",
-      "reason": "Vendor integration boundary; not a reusable presentation component."
-    },
-    {
       "name": "UmamiIntegration",
       "reason": "Head-only analytics integration; not a reusable presentation component."
     }
@@ -116,7 +112,7 @@
       "name": "CartTrigger",
       "source": "src/components/CartTrigger.astro",
       "level": "Molecules",
-      "useFor": "Header bag that opens the Snipcart cart and displays its item count."
+      "useFor": "Header bag that links to the cart page and displays its item count."
     },
     {
       "name": "CommissionsGallery",
@@ -135,6 +131,24 @@
       "source": "src/components/CollabsGallery.astro",
       "level": "Organisms",
       "useFor": "Grouped portfolio gallery of original collaboration artworks with watermarked previews, accessible image zoom and no commerce controls."
+    },
+    {
+      "name": "AddToCart",
+      "source": "src/components/AddToCart.astro",
+      "level": "Molecules",
+      "useFor": "Purchase button for product pages, with sold-out and low-stock states, confirmation message and link to the cart."
+    },
+    {
+      "name": "CartScene",
+      "source": "src/components/CartScene.astro",
+      "level": "Organisms",
+      "useFor": "Decorative Seven Sisters panel beside the cart and order confirmation."
+    },
+    {
+      "name": "OrderHelp",
+      "source": "src/components/OrderHelp.astro",
+      "level": "Molecules",
+      "useFor": "Short guidance on when to email and when to use WhatsApp about an order."
     }
   ]
 }

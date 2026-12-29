@@ -16,6 +16,7 @@ navigation:
     - { href: /contact, key: contact, label: Contact }
   cart:
     label: Open cart
+    countLabel: 'Open cart, items: {count}'
   openMenu: Open menu
   closeMenu: Close menu
   explore: Explore The Paper Seal Studio

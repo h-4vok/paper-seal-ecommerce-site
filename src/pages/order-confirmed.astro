@@ -1,0 +1,48 @@
+---
+import CartScene from '../components/CartScene.astro';
+import OrderHelp from '../components/OrderHelp.astro';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import '../styles/institutional.scss';
+import '../styles/cart.scss';
+import { copy } from '../content/copy';
+
+const { confirmed, header } = copy.cart;
+---
+
+<BaseLayout
+  title={confirmed.title}
+  description={confirmed.description}
+  canonical="/order-confirmed"
+  indexable={false}
+  bodyClass="cart-body"
+>
+  <main id="main-content" class="cart-page">
+    <section class="cart-paper" aria-labelledby="confirmed-title">
+      <div class="cart-paper__header">
+        <p class="eyebrow">{header.eyebrow}</p>
+      </div>
+      <h1 id="confirmed-title">{confirmed.heading}</h1>
+      <p class="order-number" data-order-number data-template={confirmed.number} hidden></p>
+      <p class="cart-empty-state__copy">{confirmed.next}</p>
+      <OrderHelp />
+      <a class="button-link button-link--navy" href="/artworks">
+        {confirmed.browse} <span aria-hidden="true">→</span>
+      </a>
+    </section>
+    <CartScene />
+  </main>
+</BaseLayout>
+
+<script>
+  import { orderNumber } from '../domain/shop-rules';
+  import { emptyCart, readCart } from '../lib/cart';
+
+  const orderId = new URLSearchParams(location.search).get('order') ?? '';
+  const number = document.querySelector<HTMLElement>('[data-order-number]');
+  if (number && /^[0-9a-f-]{36}$/.test(orderId)) {
+    number.textContent = (number.dataset.template ?? '').replace('{number}', orderNumber(orderId));
+    number.hidden = false;
+    // Only the cart that was paid: another one may have been started since.
+    if (readCart().orderId === orderId) emptyCart();
+  }
+</script>

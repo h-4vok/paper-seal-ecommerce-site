@@ -1,12 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import AddToCart from '../../components/AddToCart.astro';
 import GreetingCardGallery from '../../components/GreetingCardGallery.astro';
 import { copy } from '../../content/copy';
 import {
   greetingCards,
   greetingCardImagePath,
   greetingCardPagePath,
-  greetingCardSnipcartAttributes,
   greetingCardStructuredData,
 } from '../../domain/greeting-cards';
 import { pageArchetypeForFamily } from '../../domain/product-families';
@@ -21,11 +21,9 @@ const labels = copy.product.greetingCard;
 const canonical = greetingCardPagePath(card);
 const siteOrigin = Astro.site ?? Astro.url.origin;
 const perspectiveImage = greetingCardImagePath(card, 'perspective', 1440);
-const searchImage = greetingCardImagePath(card, 'search', 1440);
 const price = card.price.toFixed(2);
 const title = `${card.title} Greeting Card — The Paper Seal Studio`;
 const description = `${card.description} ${labels.closedSize}`;
-const snipcartAttributes = greetingCardSnipcartAttributes(card, searchImage);
 const structuredData = [
   greetingCardStructuredData(
     card,
@@ -89,26 +87,12 @@ const structuredData = [
             </p>
           </div>
           <div class="greeting-card-information__purchase">
-            <div class="product-add-to-cart-container">
-              <button
-                class="button-link button-link--darkblue product-add-to-cart snipcart-add-item"
-                type="button"
-                aria-label={labels.addToCart.replace('{price}', price)}
-                {...snipcartAttributes}
-              >
-                <svg
-                  class="product-add-to-cart__icon"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                  focusable="false"
-                >
-                  <path d="M6.5 8h11l1 13h-13l1-13Z" />
-                  <path d="M9 8V6a3 3 0 0 1 6 0v2" />
-                </svg>
-                <span class="product-add-to-cart__label">Add to cart</span>
-                <span class="product-add-to-cart__price">£{price}</span>
-              </button>
-            </div>
+            <AddToCart
+              variantId={card.sku}
+              label={labels.addToCart.split('—')[0].trim()}
+              price={`£${price}`}
+              ariaLabel={labels.addToCart.replace('{price}', price)}
+            />
           </div>
         </div>
         <section class="greeting-card-information__details" aria-labelledby="card-details-heading">

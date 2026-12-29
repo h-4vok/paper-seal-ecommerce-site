@@ -12,11 +12,10 @@ import {
   type NewOrder,
   type OrderRef,
 } from './orders';
-import { shippingPence, variants } from './products';
+import { variants } from '../../src/domain/shop';
+import { MAX_QTY, MAX_UNITS, shippingPence } from '../../src/domain/shop-rules';
 import { createSession, endSession } from './stripe';
 
-const MAX_QTY = 10;
-const MAX_UNITS = 20;
 // Longer than starting a payment can take, both attempts included.
 const STARTING_SECONDS = 60;
 // Stops one visitor from holding the whole shop's stock with unpaid checkouts.

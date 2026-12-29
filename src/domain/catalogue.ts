@@ -62,27 +62,6 @@ export function formatPrice(amount: number): string {
   return amount.toFixed(2);
 }
 
-export function snipcartSizeOptions(prices: ArtworkPrices): string {
-  return [
-    `Small`,
-    `Medium[+${formatPrice(prices.medium - prices.small)}]`,
-    `Large[+${formatPrice(prices.large - prices.small)}]`,
-  ].join('|');
-}
-
-export function snipcartItemAttributes(artwork: Artwork, image: string, url: string) {
-  return {
-    'data-item-id': artwork.sku,
-    'data-item-description': artwork.description,
-    'data-item-name': artwork.title,
-    'data-item-image': image,
-    'data-item-url': url,
-    'data-item-price': formatPrice(artwork.price.small),
-    'data-item-custom1-name': 'Size',
-    'data-item-custom1-options': snipcartSizeOptions(artwork.price),
-  };
-}
-
 export interface CatalogueState {
   query: string;
   family: ProductFamily;

@@ -1,6 +1,6 @@
 import type { Env } from './env';
 import type { NewOrder } from './orders';
-import { variants } from './products';
+import { variants } from '../../src/domain/shop';
 
 const API_VERSION = '2026-12-16.endive';
 // Stripe accepts 30 minutes at the least; the extra minute absorbs clock differences.
@@ -44,6 +44,11 @@ function request(env: Env, path: string, init: RequestInit = {}): Promise<Respon
   });
 }
 
+function productName(variantId: string): string {
+  const variant = variants.get(variantId);
+  return `${variant?.title} (${variant?.detail})`;
+}
+
 function sessionParams(order: NewOrder, siteOrigin: string) {
   const metadata = { order_id: order.id };
   return {
@@ -53,7 +58,7 @@ function sessionParams(order: NewOrder, siteOrigin: string) {
     // Apple Pay and Google Pay are part of `card`.
     payment_method_types: ['card', 'link'],
     expires_at: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
-    success_url: `${siteOrigin}/order-confirmed`,
+    success_url: `${siteOrigin}/order-confirmed?order=${order.id}`,
     cancel_url: `${siteOrigin}/cart`,
     metadata,
     payment_intent_data: { metadata },
@@ -62,7 +67,7 @@ function sessionParams(order: NewOrder, siteOrigin: string) {
       price_data: {
         currency: 'gbp',
         unit_amount: unitPence,
-        product_data: { name: variants.get(variantId)?.name, metadata: { variant_id: variantId } },
+        product_data: { name: productName(variantId), metadata: { variant_id: variantId } },
       },
     })),
     shipping_address_collection: { allowed_countries: ['GB'] },

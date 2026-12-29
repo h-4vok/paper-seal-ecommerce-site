@@ -1,15 +1,14 @@
 ---
-import ArtworkMockupPicture from '../components/ArtworkMockupPicture.astro';
+import CartScene from '../components/CartScene.astro';
+import OrderHelp from '../components/OrderHelp.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import '../styles/institutional.scss';
+import '../styles/cart.scss';
 import { copy } from '../content/copy';
-import { artworks } from '../domain/catalogue';
+import { variants } from '../domain/shop';
 
 const { cart } = copy;
-const title = cart.seo.title;
-const description = cart.seo.description;
 const siteOrigin = Astro.site ?? Astro.url.origin;
-const sceneArtwork = artworks.find(({ assetBase }) => assetBase === 'seven-sisters');
 const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'BreadcrumbList',
@@ -18,46 +17,238 @@ const structuredData = {
     { '@type': 'ListItem', position: 2, name: 'Cart', item: new URL('/cart', siteOrigin).href },
   ],
 };
+const toJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003c');
 ---
 
 <BaseLayout
-  {title}
-  {description}
+  title={cart.seo.title}
+  description={cart.seo.description}
   canonical="/cart"
   indexable={false}
   {structuredData}
   bodyClass="cart-body"
 >
   <main id="main-content" class="cart-page">
-    <section class="cart-paper" aria-labelledby="cart-title">
+    <section class="cart-paper" aria-labelledby="cart-title" data-cart>
       <div class="cart-paper__header">
         <p class="eyebrow">{cart.header.eyebrow}</p>
-        <span aria-hidden="true">{cart.header.itemCount}</span>
       </div>
-      <h1 id="cart-title">{cart.header.heading}</h1>
-      <div class="cart-empty-state">
+      <h1 id="cart-title" tabindex="-1">
+        {cart.header.heading}
+      </h1>
+      <noscript>
+        <p>{cart.noScript}</p>
+      </noscript>
+      <div class="cart-empty-state" data-cart-empty hidden>
         <p class="cart-empty-state__title">{cart.empty.title}</p>
         <p class="cart-empty-state__copy">{cart.empty.copy}</p>
         <a class="button-link button-link--navy" href="/artworks">
           {cart.empty.browse} <span aria-hidden="true">→</span>
         </a>
       </div>
-    </section>
-    <aside class="cart-brand-scene" aria-label={cart.scene.label}>
-      <div class="cart-brand-scene__tear" aria-hidden="true"></div>
-      {sceneArtwork && (
-        <ArtworkMockupPicture
-          assetBase={sceneArtwork.assetBase}
-          size="a3"
-          sceneId={sceneArtwork.mockups.a3[0].sceneId}
-          alt={cart.scene.alt}
-          sizes="(min-width: 56rem) 44vw, 100vw"
-        />
-      )}
-      <div>
-        <p class="cart-brand-scene__script">{cart.scene.script}</p>
-        <p>{cart.scene.copy}</p>
+      <div data-cart-filled hidden>
+        <ul class="cart-lines" data-cart-lines></ul>
+        <section class="cart-summary" aria-labelledby="cart-summary-title">
+          <h2 id="cart-summary-title">{cart.summary.heading}</h2>
+          <dl>
+            <div>
+              <dt>{cart.summary.products}</dt>
+              <dd data-cart-products></dd>
+            </div>
+            <div>
+              <dt>{cart.summary.delivery}</dt>
+              <dd data-cart-delivery></dd>
+            </div>
+            <div class="cart-summary__total">
+              <dt>{cart.summary.total}</dt>
+              <dd data-cart-total></dd>
+            </div>
+          </dl>
+          <p class="cart-summary__hint" data-cart-hint></p>
+          <button class="button-link cart-summary__pay" type="button" data-cart-pay>
+            {cart.summary.pay}
+          </button>
+          <p class="cart-summary__note">{cart.summary.note}</p>
+        </section>
       </div>
-    </aside>
+      <p class="cart-message" role="status" data-cart-message></p>
+      <OrderHelp />
+    </section>
+    <CartScene />
   </main>
+  <template data-cart-line>
+    <li class="cart-line">
+      <img class="cart-line__image" width="96" height="96" alt="" data-line-image />
+      <div class="cart-line__product">
+        <a data-line-title></a>
+        <span data-line-detail></span>
+      </div>
+      <p class="cart-line__price" data-line-price></p>
+      <div class="cart-line__quantity" role="group" data-line-quantity>
+        <button type="button" data-step="-1">
+          <span aria-hidden="true">−</span>
+        </button>
+        <span data-line-qty></span>
+        <button type="button" data-step="1">
+          <span aria-hidden="true">+</span>
+        </button>
+      </div>
+      <button class="text-link cart-line__remove" type="button" data-line-remove>
+        {cart.line.remove}
+      </button>
+      <p class="cart-line__note" data-line-note></p>
+    </li>
+  </template>
+  <script
+    is:inline
+    type="application/json"
+    data-cart-data
+    set:html={toJson({ products: Object.fromEntries(variants), copy: cart })}
+  />
 </BaseLayout>
+
+<script>
+  import type { Variant } from '../domain/shop';
+  import { FREE_DELIVERY_FROM_PENCE, shippingPence } from '../domain/shop-rules';
+  import { emptyCart, onCart, qtyOf, readCart, saveCart, withQty, type Cart } from '../lib/cart';
+  import { fetchStock, startCheckout } from '../lib/shopApi';
+
+  const find = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document) =>
+    root.querySelector<T>(selector)!;
+  const { products, copy } = JSON.parse(find('[data-cart-data]').textContent ?? '') as {
+    products: Record<string, Variant>;
+    copy: typeof import('../content/copy').copy.cart;
+  };
+  const pounds = (pence: number) => `£${(pence / 100).toFixed(2)}`;
+  const heading = find('#cart-title');
+  const lines = find('[data-cart-lines]');
+  const message = find('[data-cart-message]');
+  const pay = find<HTMLButtonElement>('[data-cart-pay]');
+  let stock: Record<string, number> | null = null;
+  let refused: string[] = [];
+
+  /** Products that have left the shop since they were added are dropped. */
+  const known = (cart: Cart): Cart => ({
+    ...cart,
+    items: cart.items.filter(({ variantId }) => products[variantId]),
+  });
+  const productsPence = ({ items }: Cart) =>
+    items.reduce((sum, { variantId, qty }) => sum + products[variantId].unitPence * qty, 0);
+  const totalPence = (cart: Cart) => productsPence(cart) + shippingPence(productsPence(cart));
+
+  function noteFor(variantId: string, qty: number): string {
+    const left = stock?.[variantId];
+    if (left === 0) return copy.line.soldOut;
+    // The shop reports 3 for "3 or more", so only smaller numbers are exact.
+    if (left !== undefined && left < 3 && qty > left) {
+      return copy.line.left.replace('{count}', String(left));
+    }
+    return refused.includes(variantId) ? copy.line.notEnough : '';
+  }
+
+  function renderLine(variantId: string, qty: number): HTMLElement {
+    const product = products[variantId];
+    const name = `${product.title}, ${product.detail}`;
+    const fragment = find<HTMLTemplateElement>('template[data-cart-line]').content.cloneNode(
+      true,
+    ) as DocumentFragment;
+    const line = find('.cart-line', fragment);
+    line.dataset.variantId = variantId;
+    find<HTMLImageElement>('[data-line-image]', line).src = product.image;
+    const title = find<HTMLAnchorElement>('[data-line-title]', line);
+    title.href = product.path;
+    title.textContent = product.title;
+    find('[data-line-detail]', line).textContent = product.detail;
+    find('[data-line-price]', line).textContent = pounds(product.unitPence * qty);
+    find('[data-line-quantity]', line).setAttribute(
+      'aria-label',
+      copy.line.quantity.replace('{name}', name),
+    );
+    find('[data-line-qty]', line).textContent = String(qty);
+    const labels = [
+      ['[data-step="-1"]', copy.line.decrease],
+      ['[data-step="1"]', copy.line.increase],
+      ['[data-line-remove]', copy.line.removeLabel],
+    ];
+    for (const [selector, label] of labels) {
+      find(selector, line).setAttribute('aria-label', label.replace('{name}', name));
+    }
+    find('[data-line-note]', line).textContent = noteFor(variantId, qty);
+    return line;
+  }
+
+  function render(saved: Cart) {
+    const cart = known(saved);
+    const subtotal = productsPence(cart);
+    const missing = FREE_DELIVERY_FROM_PENCE - subtotal;
+    find('[data-cart-empty]').hidden = cart.items.length > 0;
+    find('[data-cart-filled]').hidden = cart.items.length === 0;
+    lines.replaceChildren(...cart.items.map(({ variantId, qty }) => renderLine(variantId, qty)));
+    find('[data-cart-products]').textContent = pounds(subtotal);
+    find('[data-cart-delivery]').textContent = shippingPence(subtotal)
+      ? pounds(shippingPence(subtotal))
+      : copy.summary.free;
+    find('[data-cart-total]').textContent = pounds(totalPence(cart));
+    find('[data-cart-hint]').textContent =
+      missing > 0 ? copy.summary.freeDeliveryHint.replace('{amount}', pounds(missing)) : '';
+    setOpening(false);
+  }
+
+  function setOpening(opening: boolean) {
+    pay.disabled = opening;
+    pay.textContent = opening ? copy.summary.opening : copy.summary.pay;
+  }
+
+  async function refreshStock() {
+    stock = await fetchStock();
+    render(readCart());
+  }
+
+  lines.addEventListener('click', (event) => {
+    const button = (event.target as Element).closest('button');
+    const variantId = button?.closest<HTMLElement>('.cart-line')?.dataset.variantId;
+    if (!button || !variantId) return;
+    const cart = known(readCart());
+    const step = Number(button.dataset.step ?? 0);
+    const next = withQty(cart, variantId, step ? qtyOf(cart, variantId) + step : 0);
+    if (!next) {
+      message.textContent = copy.messages.limit;
+      return;
+    }
+    refused = refused.filter((id) => id !== variantId);
+    if (!saveCart(next)) {
+      message.textContent = copy.messages.notSaved;
+      return;
+    }
+    message.textContent = next.items.length
+      ? copy.messages.updated.replace('{total}', pounds(totalPence(next)))
+      : '';
+    // Rendering replaced the button, so give the focus back to the same control.
+    const line = lines.querySelector(`[data-variant-id="${CSS.escape(variantId)}"]`);
+    const same = line?.querySelector<HTMLElement>(step ? `[data-step="${step}"]` : 'button');
+    (same ?? heading).focus();
+  });
+
+  pay.addEventListener('click', async () => {
+    const cart = known(readCart());
+    setOpening(true);
+    message.textContent = '';
+    const answer = await startCheckout(cart, (variantId) => products[variantId].unitPence);
+    if ('url' in answer) {
+      saveCart({ ...cart, orderId: answer.orderId });
+      setOpening(true);
+      location.assign(answer.url);
+      return;
+    }
+    refused = answer.variantIds ?? [];
+    if (answer.error === 'already_paid') emptyCart();
+    if (answer.error === 'sold_out') await refreshStock();
+    setOpening(false);
+    message.textContent = copy.messages[answer.error] ?? copy.messages.try_later;
+    if (answer.error === 'already_paid') heading.focus();
+    else pay.focus();
+  });
+
+  onCart(render);
+  void refreshStock();
+</script>

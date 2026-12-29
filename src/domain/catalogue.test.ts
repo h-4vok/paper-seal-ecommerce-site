@@ -16,7 +16,6 @@ import {
   productGallery,
   productPath,
   productStructuredData,
-  snipcartItemAttributes,
   validateCatalogue,
 } from './catalogue';
 
@@ -116,23 +115,6 @@ describe('catalogue model', () => {
     expect(productPath(catalogueProducts.find(({ family }) => family === 'greeting-card')!)).toBe(
       '/greeting-cards/bodiam-castle-greeting-card-ps-gc-001',
     );
-  });
-
-  it('maps artwork prices to Snipcart base price and size modifiers', () => {
-    const artwork = artworks[0];
-    const image = mockupImagePath(artwork, 'a3');
-    const url = `/artworks/${artwork.handle}`;
-
-    expect(snipcartItemAttributes(artwork, image, url)).toEqual({
-      'data-item-id': artwork.sku,
-      'data-item-description': artwork.description,
-      'data-item-name': artwork.title,
-      'data-item-image': `/images/artworks/${artwork.assetBase}/mock-a3-14-1440.jpg`,
-      'data-item-url': url,
-      'data-item-price': '7.00',
-      'data-item-custom1-name': 'Size',
-      'data-item-custom1-options': 'Small|Medium[+7.00]|Large[+21.00]',
-    });
   });
 
   it('uses the Battle mockup scene for Flower Bed A3', () => {
