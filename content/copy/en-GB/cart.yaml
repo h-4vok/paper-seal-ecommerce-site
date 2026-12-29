@@ -29,6 +29,7 @@ summary:
   opening: Opening payment…
   note: You will pay on Stripe’s secure page. We ask for your phone number because InPost needs it to deliver your parcel. Items are held for you for 30 minutes once you reach that page.
 messages:
+  confirmHuman: One more step. Tick the box under the payment button to show you are not a robot.
   updated: 'Cart updated. Total {total}.'
   limit: You can order up to 10 of each product and 20 items in total. Contact us for a larger order.
   notSaved: Your browser is not letting us save your cart. Check that site data is allowed and try again.

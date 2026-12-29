@@ -11,6 +11,8 @@
     "ALLOWED_ORIGINS": "http://localhost:4321,https://staging--paperseal.netlify.app,https://deploy-preview-*--paperseal.netlify.app",
     "EMAIL_FROM": "The Paper Seal Studio <orders@paperseal.uk>",
     "OWNER_EMAIL": "support@paperseal.uk",
+    // Cloudflare's published test key, which always passes. Production needs its own secret.
+    "TURNSTILE_SECRET_KEY": "1x0000000000000000000000000000000AA",
     "ADMIN_URL": "https://paperseal-admin-test.paperseal-ecommerce-site.workers.dev",
   },
   // Checkouts one address may start per minute.

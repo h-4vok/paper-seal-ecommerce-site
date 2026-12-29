@@ -11,15 +11,16 @@
 [context.staging.environment]
   SITE_ORIGIN = "https://staging.paperseal.uk"
   PUBLIC_SHOP_API_URL = "https://paperseal-backend-test.paperseal-ecommerce-site.workers.dev"
-  PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAHH9MbPXkYlmyoHa"
+  PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 
 [context.deploy-preview]
   command = "bun run build"
 
-# The test shop: these values are public, and payments there use Stripe test keys.
+# The test shop: these values are public. Payments use Stripe test keys, and the bot check uses
+# Cloudflare's published test key, which always passes.
 [context.deploy-preview.environment]
   PUBLIC_SHOP_API_URL = "https://paperseal-backend-test.paperseal-ecommerce-site.workers.dev"
-  PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAHH9MbPXkYlmyoHa"
+  PUBLIC_TURNSTILE_SITE_KEY = "1x00000000000000000000AA"
 
 [context.branch-deploy]
   command = "bun run build"

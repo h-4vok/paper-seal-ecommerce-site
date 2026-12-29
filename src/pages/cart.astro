@@ -286,7 +286,13 @@ const toJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003
             callback: finish,
             'error-callback': () => finish(),
             // A visitor solving a challenge gets as long as Cloudflare allows.
-            'before-interactive-callback': () => clearTimeout(timer),
+            'before-interactive-callback': () => {
+              clearTimeout(timer);
+              message.textContent = copy.messages.confirmHuman;
+            },
+            'after-interactive-callback': () => {
+              message.textContent = '';
+            },
             'timeout-callback': () => finish(),
           });
         } catch {

@@ -220,6 +220,7 @@ const cartSchema = z.object({
     already_paid: text,
     invalid_cart: text,
     try_later: text,
+    confirmHuman: text,
   }),
   help: z.object({ beforeEmail: text, afterEmail: text, whatsapp: text, afterWhatsapp: text }),
   confirmed: z.object({

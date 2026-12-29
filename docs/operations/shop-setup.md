@@ -18,8 +18,6 @@ Type every key yourself when the command asks for it. Never paste one in a chat,
    else. It starts with `rk_test_`.
 3. **Resend:** create a free account (100 emails a day), add the domain `paperseal.uk`, add the DNS records it
    shows in the Cloudflare account that manages the domain, and create an API key that can only send.
-4. **Cloudflare Turnstile:** add a widget for `staging--paperseal.netlify.app`, and keep its site key and
-   secret key.
 
 ### What can be done for the owner after that
 
@@ -30,17 +28,18 @@ Type every key yourself when the command asks for it. Never paste one in a chat,
    ```
 
 2. Deploy both Workers, then set `ADMIN_URL` in both files to the admin Worker's address and deploy again.
-3. In Cloudflare, activate Zero Trust Free. It costs $0 but asks for a card. Open the **admin** Worker, choose **Security → Protect this Worker behind Access → All
-   traffic**, and allow only the owner. Check in a private window that it asks for a sign-in.
+3. In Cloudflare, activate Zero Trust Free. It costs $0 but asks for a card. Then open the **admin**
+   Worker, choose **Security → Protect this Worker behind Access → All traffic**, and allow only the owner. Check in a private window that it asks for a sign-in.
 4. In Stripe, add a webhook to `https://<shop Worker>/stripe/webhook` for `checkout.session.completed` and
    `checkout.session.expired`, with API version `2026-12-16.endive`.
-5. `netlify.toml` points `staging` and the deploy previews at the test shop. A new preview address must also be
-   added to the Turnstile widget.
-   The owner types the secrets. The shop Worker needs `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
-   `RESEND_API_KEY` and `TURNSTILE_SECRET_KEY`; the admin Worker needs `STRIPE_SECRET_KEY` and `RESEND_API_KEY`:
+5. `netlify.toml` points `staging` and the deploy previews at the test shop. The bot check uses Cloudflare's
+   published test keys there, so the rehearsal can run by itself.
+
+The owner then types the two Stripe keys and the Resend key. One command asks for each and refuses live Stripe
+keys:
 
 ```powershell
-bunx wrangler secret put STRIPE_SECRET_KEY --config backend/wrangler.jsonc
+bun run backend:keys
 ```
 
 ### Rehearsal checks
@@ -60,6 +59,6 @@ Everything here needs the owner's explicit approval.
    [`packaging-dispatch.md`](./packaging-dispatch.md), and remove the pre-launch notices from the policies.
 2. Count the real stock: 66 quantities (18 prints in 3 sizes and 12 cards).
 3. Repeat stage 1 with a production database, production Workers, the live Stripe key and the real domain in
-   `ALLOWED_ORIGINS` and Turnstile.
+   `ALLOWED_ORIGINS` and the Turnstile widget, with that widget's real keys.
 4. Make one real purchase, check it and refund it.
 5. Cancel Snipcart.
