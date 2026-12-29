@@ -1,0 +1,25 @@
+---
+import { copy } from '../content/copy';
+import { artworks } from '../domain/catalogue';
+import ArtworkMockupPicture from './ArtworkMockupPicture.astro';
+
+const { scene } = copy.cart;
+const artwork = artworks.find(({ assetBase }) => assetBase === 'seven-sisters');
+---
+
+<aside class="cart-brand-scene" aria-label={scene.label}>
+  <div class="cart-brand-scene__tear" aria-hidden="true"></div>
+  {artwork && (
+    <ArtworkMockupPicture
+      assetBase={artwork.assetBase}
+      size="a3"
+      sceneId={artwork.mockups.a3[0].sceneId}
+      alt={scene.alt}
+      sizes="(min-width: 56rem) 44vw, 100vw"
+    />
+  )}
+  <div>
+    <p class="cart-brand-scene__script">{scene.script}</p>
+    <p>{scene.copy}</p>
+  </div>
+</aside>

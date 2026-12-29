@@ -61,3 +61,10 @@ greetingCard:
   closedSize: 6 × 4 in (15.2 × 10.2 cm) when closed
   included: Includes an envelope and comes individually wrapped in a clear cellophane sleeve.
   addToCart: 'Add to cart — £{price}'
+purchase:
+  added: Added to your cart.
+  viewCart: View cart
+  soldOut: Sold out
+  left: 'Only {count} left.'
+  limit: Your cart already holds the most we can sell in one order.
+  notSaved: Your browser is not letting us save your cart. Check that site data is allowed and try again.

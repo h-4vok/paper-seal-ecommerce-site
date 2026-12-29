@@ -1,0 +1,7 @@
+# Copy to backend/.dev.vars, which is ignored by Git. Stripe test-mode values only.
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+# Optional: emails stay queued without it.
+RESEND_API_KEY=
+# Optional locally, required before launch.
+TURNSTILE_SECRET_KEY=

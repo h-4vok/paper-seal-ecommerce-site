@@ -769,3 +769,15 @@ dialog.product-lightbox {
     gap: 3rem;
   }
 }
+
+.product-purchase__status {
+  min-height: 1.5rem;
+  margin: 0.5rem 0.25rem 0;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+}
+
+.product-purchase__status a {
+  color: var(--color-ink);
+  font-weight: 600;
+}

@@ -1,0 +1,97 @@
+---
+import { copy } from '../content/copy';
+
+interface Props {
+  /** Leave out while the visitor still has to choose a size. */
+  variantId?: string;
+  label: string;
+  price: string;
+  ariaLabel: string;
+}
+
+const { variantId, label, price, ariaLabel } = Astro.props;
+const { purchase } = copy.product;
+---
+
+<div class="product-purchase" data-purchase data-messages={JSON.stringify(purchase)}>
+  <div class="product-add-to-cart-container">
+    <button
+      class="button-link button-link--darkblue product-add-to-cart"
+      type="button"
+      aria-label={ariaLabel}
+      disabled={!variantId}
+      data-add-to-cart
+      data-variant-id={variantId}
+    >
+      <svg
+        class="product-add-to-cart__icon"
+        viewBox="0 0 24 24"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path d="M6.5 8h11l1 13h-13l1-13Z"></path>
+        <path d="M9 8V6a3 3 0 0 1 6 0v2"></path>
+      </svg>
+      <span class="product-add-to-cart__label" data-add-to-cart-label>
+        {label}
+      </span>
+      <span class="product-add-to-cart__price" data-add-to-cart-price>
+        {price}
+      </span>
+    </button>
+  </div>
+  <p class="product-purchase__status">
+    <span aria-live="polite" data-purchase-status></span>
+    <a href="/cart" data-view-cart hidden>
+      {purchase.viewCart}
+    </a>
+  </p>
+</div>
+
+<script>
+  import { qtyOf, readCart, saveCart, withQty } from '../lib/cart';
+  import { fetchStock } from '../lib/shopApi';
+
+  const root = document.querySelector<HTMLElement>('[data-purchase]');
+  const button = root?.querySelector<HTMLButtonElement>('[data-add-to-cart]');
+  const label = root?.querySelector<HTMLElement>('[data-add-to-cart-label]');
+  const status = root?.querySelector<HTMLElement>('[data-purchase-status]');
+  const viewCart = root?.querySelector<HTMLElement>('[data-view-cart]');
+
+  if (root && button && label && status && viewCart) {
+    const messages = JSON.parse(root.dataset.messages ?? '{}') as Record<string, string>;
+    let stock: Record<string, number> | null = null;
+
+    const say = (message: string, showCart = false) => {
+      status.textContent = message;
+      viewCart.hidden = !showCart;
+    };
+    const showStock = () => {
+      const left = stock?.[button.dataset.variantId ?? ''];
+      if (left === 1 || left === 2) say(messages.left.replace('{count}', String(left)));
+      if (left !== 0) return;
+      button.disabled = true;
+      button.setAttribute('aria-label', messages.soldOut);
+      label.textContent = messages.soldOut;
+    };
+
+    // The product page sends this after the visitor chooses a size.
+    button.addEventListener('variantchange', () => {
+      say('');
+      showStock();
+    });
+    button.addEventListener('click', () => {
+      const cart = readCart();
+      const variantId = button.dataset.variantId ?? '';
+      const next = withQty(cart, variantId, qtyOf(cart, variantId) + 1);
+      if (!next) say(messages.limit, true);
+      else if (saveCart(next)) say(messages.added, true);
+      else say(messages.notSaved);
+    });
+    void fetchStock().then((answer) => {
+      stock = answer;
+      // The visitor may have added it already: leave that message and its link alone.
+      if (viewCart.hidden) showStock();
+    });
+  }
+</script>

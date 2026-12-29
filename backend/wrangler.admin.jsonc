@@ -1,0 +1,23 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // The owner's private page. Test environment only. It answers 403 to everyone until Cloudflare
+  // Access is switched on for this Worker.
+  "name": "paperseal-admin-test",
+  "main": "src/admin.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "EMAIL_FROM": "The Paper Seal Studio <orders@paperseal.uk>",
+    "OWNER_EMAIL": "support@paperseal.uk",
+    "ADMIN_URL": "https://paperseal-admin-test.paperseal-ecommerce-site.workers.dev",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "paperseal-test",
+      // The same database as wrangler.jsonc.
+      "database_id": "2a9d656e-ffa8-4caa-b547-457933f9504d",
+    },
+  ],
+}

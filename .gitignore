@@ -17,6 +17,9 @@ dist/
 .design-mocks/
 .upscayl/
 .netlify/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
 .vercel/
 coverage/
 playwright-report/

@@ -3,7 +3,6 @@ import {
   greetingCards,
   greetingCardImagePath,
   greetingCardPagePath,
-  greetingCardSnipcartAttributes,
   greetingCardStructuredData,
   validateGreetingCards,
 } from './greeting-cards';
@@ -95,17 +94,6 @@ describe('greeting-card product family', () => {
     expect(greetingCardImagePath(card, 'search', 720)).toBe(
       '/images/greeting-cards/bodiam-castle/search-720.jpg',
     );
-  });
-
-  it('uses the fixed £2 price as a single Snipcart item without options', () => {
-    expect(greetingCardSnipcartAttributes(card, greetingCardImagePath(card, 'search'))).toEqual({
-      'data-item-id': 'PS-GC-001',
-      'data-item-description': card.description,
-      'data-item-name': 'Bodiam Castle',
-      'data-item-image': '/images/greeting-cards/bodiam-castle/search-1440.jpg',
-      'data-item-url': '/greeting-cards/bodiam-castle-greeting-card-ps-gc-001',
-      'data-item-price': '2.00',
-    });
   });
 
   it('includes the card price and canonical route in product structured data', () => {

@@ -1,14 +1,56 @@
 seo:
-  title: Cart — Online shop coming soon | The Paper Seal Studio
-  description: The Paper Seal Studio online shop and checkout are coming soon. Browse the artwork collection in the meantime.
+  title: Your cart | The Paper Seal Studio
+  description: Review the prints and cards in your cart, see the delivery charge and continue to secure payment.
 header:
   eyebrow: The Paper Seal Studio
-  itemCount: 0 items
-  heading: Your cart is waiting for the shop.
+  heading: Your cart.
 empty:
-  title: Online shop and checkout coming soon.
-  copy: There is no pretend basket here. Live products, availability and Shopify-hosted checkout will appear only when the commerce connection is ready and properly tested.
-  browse: Continue browsing artworks
+  title: Your cart is empty.
+  copy: Prints and cards you add will wait for you here.
+  browse: Browse the collection
+noScript: Your cart needs JavaScript. Turn it on in your browser, or message us and we will help you order.
+line:
+  quantity: 'Quantity of {name}'
+  decrease: 'One less of {name}'
+  increase: 'One more of {name}'
+  remove: Remove
+  removeLabel: 'Remove {name}'
+  soldOut: Sold out. Please remove it to continue.
+  notEnough: We do not have that many left. Please choose fewer.
+  left: 'Only {count} left.'
+summary:
+  heading: Order summary
+  products: Products
+  delivery: UK home delivery
+  free: Free
+  total: Total
+  freeDeliveryHint: 'Add {amount} more for free delivery.'
+  pay: Go to payment
+  opening: Opening payment…
+  note: You will pay on Stripe’s secure page. We ask for your phone number because InPost needs it to deliver your parcel. Items are held for you for 30 minutes once you reach that page.
+messages:
+  confirmHuman: One more step. Tick the box under the payment button to show you are not a robot.
+  updated: 'Cart updated. Total {total}.'
+  limit: You can order up to 10 of each product and 20 items in total. Contact us for a larger order.
+  notSaved: Your browser is not letting us save your cart. Check that site data is allowed and try again.
+  closed: Online payment is not open yet. Your cart is saved in this browser.
+  sold_out: We do not have enough of something in your cart. See the note beside it.
+  prices_changed: A price has changed since you opened this page. Reload the page to see the new total.
+  already_paid: This order is already paid, so we have not charged you again. Check your email for the receipt. Anything you added since is still in your cart.
+  invalid_cart: Something in your cart is no longer available. Reload the page and check it again.
+  try_later: We could not open the payment page, so this attempt has not charged you. Please wait a minute and try again.
+help:
+  beforeEmail: For returns, refunds or a damaged parcel, email
+  afterEmail: with your order number so we both have a record. For anything else,
+  whatsapp: message us on WhatsApp.
+  afterWhatsapp: If WhatsApp is easier for you, that’s fine too.
+confirmed:
+  title: Thank you for your order | The Paper Seal Studio
+  description: Your order with The Paper Seal Studio is confirmed.
+  heading: Thank you for your order.
+  number: 'Your order number is {number}.'
+  next: We aim to send your order within 2–3 working days. We will email you a confirmation now, and the tracking details when it leaves the studio.
+  browse: Back to the collection
 scene:
   label: A Paper Seal print inspired by the Seven Sisters
   alt: Seven Sisters print presented on a warm paper surface

@@ -94,7 +94,7 @@ describe('editorial copy', () => {
       'Locker or shop collection is not currently offered',
     );
     expect(JSON.stringify(pages.returns)).toContain('14 days');
-    expect(JSON.stringify(pages.privacy)).toContain('Snipcart');
+    expect(JSON.stringify(pages.privacy)).toContain('Stripe');
     expect(JSON.stringify(pages.terms)).toContain('geographic address');
     expect(JSON.stringify(pages)).not.toContain('Shopify');
   });

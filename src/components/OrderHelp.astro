@@ -1,0 +1,13 @@
+---
+import { copy } from '../content/copy';
+
+const { help } = copy.cart;
+---
+
+<p class="order-help">
+  {help.beforeEmail}
+  <a href="mailto:support@paperseal.uk">support@paperseal.uk</a>
+  {help.afterEmail}
+  <a href="https://wa.me/447448997200">{help.whatsapp}</a>
+  {help.afterWhatsapp}
+</p>

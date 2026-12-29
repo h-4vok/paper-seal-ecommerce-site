@@ -1,6 +1,6 @@
 # Master product catalogue. Generated JSON files must not be edited manually.
 # SKU format: PS-{family code}-{design number}; family selects the asset pipeline.
-# Snipcart option values such as Size are not encoded in this SKU.
+# Options such as size are not encoded in this SKU.
 scenes:
   landscape:
     &landscape {

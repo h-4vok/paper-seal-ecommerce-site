@@ -74,12 +74,12 @@ pages:
   - slug: contact
     eyebrow: Contact
     heading: Talk to the studio.
-    description: WhatsApp is our main contact channel. Message us about an order, a refund, bespoke work or a collaboration.
+    description: Email us about returns, refunds and parcel problems so we both have a record. For anything else, WhatsApp is the quickest way to reach us.
     indexable: true
     sections:
       - heading: Order, delivery or refund question?
         paragraphs:
-          - For delivery, returns or refunds, check our policy pages first. Still need a hand? Message us with your order number.
+          - For returns, refunds or a damaged parcel, email support@paperseal.uk with your order number so we both have a record. For anything else, message us on WhatsApp. If WhatsApp is easier for you, that’s fine too.
       - heading: Interested in a bespoke commission?
         paragraphs:
           - Have an idea for a place you love? See how bespoke commissions work and get in touch.
@@ -105,7 +105,7 @@ pages:
           - We use website analytics to understand visits and improve the site when Umami is configured. We do not run a newsletter signup or customer account system on this website. We do not ask you to provide full card details to us directly.
       - heading: Services involved
         paragraphs:
-          - Netlify hosts the website; Snipcart provides the cart, checkout and order record; Stripe processes payment; Umami may provide website analytics; Gmail handles email; and WhatsApp handles messages sent through that service. These providers may process information under their own terms and in different countries. We will verify their actual settings and safeguards before opening payments.
+          - Netlify hosts the website; your cart is kept in your own browser; Cloudflare hosts our order record, which holds order numbers, products and dispatch status but not your name or address, and checks at checkout that you are not a bot; Stripe processes payment and holds your contact and delivery details; Resend sends our order emails; InPost or Royal Mail receives the details needed to deliver your parcel; Umami may provide website analytics; Gmail handles email; and WhatsApp handles messages sent through that service. These providers may process information under their own terms and in different countries. We will verify their actual settings and safeguards before opening payments.
       - heading: Legal reasons and retention
         paragraphs:
           - We use order data to perform a contract and retain records where law requires it. We handle enquiries and basic site analytics for our legitimate interests in serving customers and improving the shop, subject to your rights and any consent required for optional storage or tracking. We keep information only as long as needed for those purposes or a legal obligation; the final notice will state the applicable periods or criteria after our provider settings are verified.
@@ -125,7 +125,7 @@ pages:
       - heading: Products and orders
         paragraphs:
           - The shop offers physical, in-stock products described on their product pages. Prices are in GBP. An order is accepted only when checkout confirms it; an item in a cart is not reserved stock. We will confirm availability, the full price and applicable delivery charge before payment.
-          - Online checkout uses Snipcart, with Stripe processing payment. We do not accept orders for sold-out variants or promise made-to-order prints. Please check the confirmed size, product details and delivery address before placing an order.
+          - Payment takes place on Stripe’s secure checkout page. We hold your items for 30 minutes once you reach it. We do not accept orders for sold-out variants or promise made-to-order prints. Please check the confirmed size, product details and delivery address before placing an order.
       - heading: Delivery and returns
         paragraphs:
           - Our delivery page explains available destinations, dispatch expectations and charges. Our returns page explains cancellation, refunds and what to do if an item is faulty or missing. These pages form part of the information you should review before ordering. Nothing in these terms limits your statutory consumer rights.

@@ -4,7 +4,7 @@ This procedure is for paid UK online orders of finished, unframed prints. It doe
 
 ## Prepare an order
 
-1. Confirm payment and the order details in Snipcart. Check each artwork, size, quantity and delivery address against the order record.
+1. Confirm payment and the order details in the studio's private page. Check each artwork, size, quantity and delivery address against the order record.
 2. Check the physical stock and the online sellable-stock record. Set aside the ordered prints and update the record after any manual or fair sale so the same unit is not sold twice.
 3. Check the destination and parcel size against the currently approved InPost service. Use Royal Mail when InPost does not accept the destination or parcel. Do not offer locker collection until point selection is integrated and tested.
 4. Check the studio closure calendar. If the stated 2–3 working-day dispatch target cannot be met, contact the customer before dispatch with the revised date and their options.
@@ -14,7 +14,7 @@ This procedure is for paid UK online orders of finished, unframed prints. It doe
 1. Inspect each print for damage and confirm it matches the order. Protect its surface and corners and keep it flat.
 2. Use the size-specific rigid packaging approved by a physical test. For a mixed order, use the tested configuration or split into more than one parcel. Do not fold or roll a print to fit a cheaper service.
 3. Record the final packed weight and dimensions for each parcel. Buy the eligible tracked service using those measurements, attach the label, and retain proof of posting. A3 in a C3 457 × 324 mm envelope exceeds Royal Mail's 450 mm small-parcel length limit and must be priced as a medium parcel if that envelope is used.
-4. Record the carrier and every tracking number against the Snipcart order. Send the customer the dispatch confirmation and all tracking numbers. Charge delivery once per order even if the studio splits it into multiple parcels.
+4. Record the carrier and every tracking number against the order in the private page. Send the customer the dispatch confirmation and all tracking numbers. Charge delivery once per order even if the studio splits it into multiple parcels.
 5. Monitor exceptions. For damage, loss, failed delivery or a returned parcel, contact the customer and resolve the order under the published returns policy; a carrier claim does not limit consumer rights.
 
 ## Evidence required before live payment

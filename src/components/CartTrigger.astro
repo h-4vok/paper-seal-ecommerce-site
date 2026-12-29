@@ -4,10 +4,35 @@ import { copy } from '../content/copy';
 const cart = copy.shared.navigation.cart;
 ---
 
-<button class="icon-button snipcart-checkout" type="button" aria-label={cart.label}>
+<a
+  class="icon-button"
+  href="/cart"
+  aria-label={cart.label}
+  data-cart-trigger
+  data-label={cart.label}
+  data-count-label={cart.countLabel}
+>
   <svg viewBox="0 0 32 32" aria-hidden="true">
     <path d="M8.5 10.5h15l1.5 17H7l1.5-17Z" fill="none" stroke="currentColor" stroke-width="1.7" />
     <path d="M12 12V8a4 4 0 0 1 8 0v4" fill="none" stroke="currentColor" stroke-width="1.7" />
   </svg>
-  <span class="site-header__cart-count snipcart-items-count" aria-hidden="true"></span>
-</button>
+  <span class="site-header__cart-count" aria-hidden="true" data-cart-count hidden></span>
+</a>
+
+<script>
+  import { countUnits, onCart } from '../lib/cart';
+
+  const trigger = document.querySelector<HTMLElement>('[data-cart-trigger]');
+  const badge = trigger?.querySelector<HTMLElement>('[data-cart-count]');
+  onCart((cart) => {
+    if (!trigger || !badge) return;
+    const count = countUnits(cart);
+    badge.hidden = count === 0;
+    badge.textContent = String(count);
+    const { label = '', countLabel = '' } = trigger.dataset;
+    trigger.setAttribute(
+      'aria-label',
+      count ? countLabel.replace('{count}', String(count)) : label,
+    );
+  });
+</script>

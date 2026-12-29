@@ -3,9 +3,9 @@ import SeoHead from '../components/SeoHead.astro';
 import JsonLd from '../components/JsonLd.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SiteHeader from '../components/SiteHeader.astro';
-import SnipcartIntegration from '../components/SnipcartIntegration.astro';
 import UmamiIntegration from '../components/UmamiIntegration.astro';
 import { copy } from '../content/copy';
+import { env } from '../lib/env';
 import '../styles/global.scss';
 
 interface Props {
@@ -43,10 +43,9 @@ const {
     <link rel="icon" href="/favicon.ico" sizes="any" />
     <SeoHead {title} {description} {canonical} {image} {imageAlt} {indexable} {ogType} />
     {structuredData && <JsonLd data={structuredData} />}
-    {showChrome && <SnipcartIntegration />}
     <UmamiIntegration />
   </head>
-  <body class={bodyClass}>
+  <body class={bodyClass} data-shop-api={env.PUBLIC_SHOP_API_URL}>
     <a class="skip-link" href="#main-content">
       {copy.shared.skipLink}
     </a>

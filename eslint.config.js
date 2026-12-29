@@ -6,7 +6,7 @@ import hooks from 'eslint-plugin-react-hooks';
 import jsxA11y from 'eslint-plugin-jsx-a11y';
 
 export default [
-  { ignores: ['dist/**', '.astro/**', 'coverage/**', 'storybook-build/**'] },
+  { ignores: ['dist/**', '.astro/**', 'coverage/**', 'storybook-build/**', '**/.wrangler/**'] },
   {
     files: ['**/*.{ts,tsx}'],
     languageOptions: { parser: tsParser },
