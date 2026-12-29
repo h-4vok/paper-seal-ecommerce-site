@@ -32,8 +32,8 @@ describe('institutional route configuration', () => {
     expect(getInstitutionalPage('missing')).toBeUndefined();
   });
 
-  it('shows the shared content notice on the six requested pages only', () => {
-    expect(contentNoticeSlugs).toEqual(['our-story', 'delivery', 'returns', 'privacy', 'terms']);
+  it('shows the shared content notice on the policy pages only', () => {
+    expect(contentNoticeSlugs).toEqual(['delivery', 'returns', 'privacy', 'terms']);
     expect(
       institutionalPages
         .filter(({ slug }) => hasContentNotice(slug))
