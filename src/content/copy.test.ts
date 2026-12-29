@@ -88,6 +88,8 @@ describe('editorial copy', () => {
       expect(pages[slug]?.sections.length).toBeGreaterThan(2);
     }
     expect(JSON.stringify(pages.delivery)).toContain('InPost');
+    expect(JSON.stringify(pages.delivery)).toContain('£2.99 per order');
+    expect(JSON.stringify(pages.delivery)).not.toMatch(/£(?:4|5|7|8)\.49/);
     expect(JSON.stringify(pages.delivery)).toContain(
       'Locker or shop collection is not currently offered',
     );
