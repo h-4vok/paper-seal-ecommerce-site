@@ -35,9 +35,9 @@ messages:
   closed: Online payment is not open yet. Your cart is saved in this browser.
   sold_out: We do not have enough of something in your cart. See the note beside it.
   prices_changed: A price has changed since you opened this page. Reload the page to see the new total.
-  already_paid: This order is already paid, so we have not charged you again. Check your email for the receipt.
+  already_paid: This order is already paid, so we have not charged you again. Check your email for the receipt. Anything you added since is still in your cart.
   invalid_cart: Something in your cart is no longer available. Reload the page and check it again.
-  try_later: We could not open the payment page, and you have not been charged. Please wait a minute and try again.
+  try_later: We could not open the payment page, so this attempt has not charged you. Please wait a minute and try again.
 help:
   beforeEmail: For returns, refunds or a damaged parcel, email
   afterEmail: with your order number so we both have a record. For anything else,

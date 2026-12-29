@@ -1,6 +1,6 @@
-import type { Env } from './env';
+import type { Env, StripeEnv } from './env';
 import type { NewOrder } from './orders';
-import { variants } from '../../src/domain/shop';
+import { variantName } from '../../src/domain/shop';
 
 const API_VERSION = '2026-12-16.endive';
 // Stripe accepts 30 minutes at the least; the extra minute absorbs clock differences.
@@ -13,6 +13,14 @@ export interface Session {
   status: 'open' | 'complete' | 'expired';
   payment_status: 'paid' | 'unpaid' | 'no_payment_required';
   metadata: Record<string, string> | null;
+  payment_intent?: string | null;
+  customer_details?: { email: string | null; name: string | null; phone: string | null } | null;
+  collected_information?: { shipping_details: ShippingDetails | null } | null;
+}
+
+export interface ShippingDetails {
+  name: string;
+  address: Record<'line1' | 'line2' | 'city' | 'state' | 'postal_code' | 'country', string | null>;
 }
 
 export interface StripeEvent {
@@ -32,7 +40,7 @@ function encode(value: unknown, key = '', form = new URLSearchParams()): URLSear
   return form;
 }
 
-function request(env: Env, path: string, init: RequestInit = {}): Promise<Response> {
+function request(env: StripeEnv, path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(`${env.STRIPE_API_URL ?? 'https://api.stripe.com'}/v1/checkout/sessions${path}`, {
     ...init,
     headers: {
@@ -42,11 +50,6 @@ function request(env: Env, path: string, init: RequestInit = {}): Promise<Respon
     },
     signal: AbortSignal.timeout(10_000),
   });
-}
-
-function productName(variantId: string): string {
-  const variant = variants.get(variantId);
-  return `${variant?.title} (${variant?.detail})`;
 }
 
 function sessionParams(order: NewOrder, siteOrigin: string) {
@@ -67,7 +70,7 @@ function sessionParams(order: NewOrder, siteOrigin: string) {
       price_data: {
         currency: 'gbp',
         unit_amount: unitPence,
-        product_data: { name: productName(variantId), metadata: { variant_id: variantId } },
+        product_data: { name: variantName(variantId), metadata: { variant_id: variantId } },
       },
     })),
     shipping_address_collection: { allowed_countries: ['GB'] },
@@ -119,6 +122,17 @@ export async function createSession(
     }
   }
   return null;
+}
+
+/** Reads an order's session, which holds the customer's contact details. */
+export async function getSession(env: StripeEnv, sessionId: string): Promise<Session | null> {
+  try {
+    const response = await request(env, `/${encodeURIComponent(sessionId)}`);
+    return response.ok ? ((await response.json()) as Session) : null;
+  } catch (error) {
+    console.error('Stripe did not answer while reading a session.', error);
+    return null;
+  }
 }
 
 /** Ends an open session and reports its final state. Null means Stripe gave no clear answer. */

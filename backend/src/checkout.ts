@@ -89,7 +89,7 @@ export async function checkout(
   const previous = await findLiveOrder(env.DB, cartId);
   if (previous) {
     // While the earlier payment page may still work, a second one could charge the visitor twice.
-    const state = previous.status === 'paid' ? 'paid' : await closeOrder(env, previous);
+    const state = previous.status === 'pending' ? await closeOrder(env, previous) : 'paid';
     if (state === 'paid') return { status: 409, body: { error: 'already_paid' } };
     if (state === 'open') return { status: 503, body: { error: 'try_later' } };
   }

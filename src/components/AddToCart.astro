@@ -68,7 +68,7 @@ const { purchase } = copy.product;
     };
     const showStock = () => {
       const left = stock?.[button.dataset.variantId ?? ''];
-      say(left === 1 || left === 2 ? messages.left.replace('{count}', String(left)) : '');
+      if (left === 1 || left === 2) say(messages.left.replace('{count}', String(left)));
       if (left !== 0) return;
       button.disabled = true;
       button.setAttribute('aria-label', messages.soldOut);
@@ -76,7 +76,10 @@ const { purchase } = copy.product;
     };
 
     // The product page sends this after the visitor chooses a size.
-    button.addEventListener('variantchange', showStock);
+    button.addEventListener('variantchange', () => {
+      say('');
+      showStock();
+    });
     button.addEventListener('click', () => {
       const cart = readCart();
       const variantId = button.dataset.variantId ?? '';
@@ -87,7 +90,8 @@ const { purchase } = copy.product;
     });
     void fetchStock().then((answer) => {
       stock = answer;
-      showStock();
+      // The visitor may have added it already: leave that message and its link alone.
+      if (viewCart.hidden) showStock();
     });
   }
 </script>

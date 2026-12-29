@@ -23,6 +23,7 @@ export async function fetchStock(): Promise<Record<string, number> | null> {
 export async function startCheckout(
   cart: Cart,
   unitPence: (variantId: string) => number,
+  botToken?: string,
 ): Promise<CheckoutAnswer> {
   if (!shopApi()) return { error: 'closed' };
   try {
@@ -31,6 +32,7 @@ export async function startCheckout(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         cartId: cart.id,
+        botToken,
         items: cart.items.map((item) => ({ ...item, unitPence: unitPence(item.variantId) })),
       }),
       signal: AbortSignal.timeout(45_000),

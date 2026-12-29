@@ -1,9 +1,11 @@
 import { createHmac } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import type { D1PreparedStatement } from '@cloudflare/workers-types';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getPlatformProxy } from 'wrangler';
 import { MAX_OPEN_CHECKOUTS } from './checkout';
 import type { Env } from './env';
+import admin from './admin';
 import worker from './index';
 import { variants } from '../../src/domain/shop';
 
@@ -25,11 +27,18 @@ let platform: Awaited<ReturnType<typeof getPlatformProxy<Env>>>;
 let env: Env;
 let sessions: Map<string, FakeSession>;
 let requests: { url: string; body: URLSearchParams; headers: Headers }[];
-/** Replaces the next answers from Stripe, in order. */
+/** Emails handed to Resend. */
+let sent: { to: string; subject: string; text: string; key: string }[];
+/** Replaces the next answers from Stripe or Resend, in order. */
 let failures: (() => Response | Promise<Response>)[];
 
 function fakeStripe(input: string | URL | Request, init?: RequestInit): Promise<Response> {
   const url = String(input);
+  if (url === 'https://api.resend.com/emails' && failures.length === 0) {
+    const key = new Headers(init?.headers).get('Idempotency-Key') ?? '';
+    sent.push({ ...JSON.parse(String(init?.body)), key });
+    return Promise.resolve(Response.json({ id: 'email' }));
+  }
   const body = new URLSearchParams(String(init?.body ?? ''));
   requests.push({ url, body, headers: new Headers(init?.headers) });
   const failure = failures.shift();
@@ -43,6 +52,25 @@ function fakeStripe(input: string | URL | Request, init?: RequestInit): Promise<
       status: 'open',
       payment_status: 'unpaid',
       metadata: { order_id: orderId },
+      payment_intent: 'pi_1',
+      customer_details: {
+        email: 'buyer@example.com',
+        name: 'Test Buyer',
+        phone: '+447700900000',
+      },
+      collected_information: {
+        shipping_details: {
+          name: '<b>Test Buyer</b>',
+          address: {
+            line1: '1 Test Street',
+            line2: null,
+            city: 'Eastbourne',
+            state: null,
+            postal_code: 'BN20 0AA',
+            country: 'GB',
+          },
+        },
+      },
     };
     sessions.set(session.id, session);
     return Promise.resolve(Response.json(session));
@@ -68,19 +96,36 @@ const age = (seconds: number) =>
   env.DB.prepare('UPDATE orders SET created_at = created_at - ?').bind(seconds).run();
 
 /** Makes the next batch fail, as when the database is busy. */
-function failNextBatch() {
+function failNextBatch(after = 0) {
   const db = env.DB;
+  let left = after;
   env.DB = {
     prepare: (sql: string) => db.prepare(sql),
-    batch: () => {
+    batch: (statements: D1PreparedStatement[]) => {
+      if (left-- > 0) return db.batch(statements);
       env.DB = db;
       return Promise.reject(new Error('database busy'));
     },
   } as unknown as Env['DB'];
 }
 
+let work: Promise<unknown>[];
+const background = { waitUntil: (promise: Promise<unknown>) => void work.push(promise) };
+const finishWork = () => Promise.all(work);
+
+/** Makes the next single statement fail. */
+function failNextRun() {
+  const db = env.DB;
+  env.DB = {
+    prepare: () => {
+      env.DB = db;
+      return { bind: () => ({ run: () => Promise.reject(new Error('database busy')) }) };
+    },
+  } as unknown as Env['DB'];
+}
+
 const call = (path: string, init?: RequestInit) =>
-  worker.fetch(new Request(`https://api.test${path}`, init), env);
+  worker.fetch(new Request(`https://api.test${path}`, init), env, background);
 const post = (body: string, origin = SITE) =>
   call('/checkout', { method: 'POST', headers: { Origin: origin }, body });
 
@@ -134,6 +179,8 @@ beforeAll(async () => {
     ...platform.env,
     CHECKOUT_LIMIT: { limit: () => Promise.resolve({ success: true }) },
     STRIPE_API_URL: undefined,
+    RESEND_API_URL: undefined,
+    TURNSTILE_SECRET_KEY: undefined,
     STRIPE_SECRET_KEY: 'sk_test_fake',
     STRIPE_WEBHOOK_SECRET: 'whsec_test',
   };
@@ -149,10 +196,15 @@ beforeEach(async () => {
   sessions = new Map();
   requests = [];
   failures = [];
+  sent = [];
+  work = [];
+  env.RESEND_API_KEY = 're_fake';
   vi.stubGlobal('fetch', vi.fn(fakeStripe));
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   await env.DB.batch(
-    ['order_items', 'orders', 'stock'].map((table) => env.DB.prepare(`DELETE FROM ${table}`)),
+    ['emails', 'order_items', 'orders', 'stock'].map((table) =>
+      env.DB.prepare(`DELETE FROM ${table}`),
+    ),
   );
   await setStock(PRINT, 1);
   await setStock(CARD, 50);
@@ -517,9 +569,35 @@ describe('unexpected database errors', () => {
   it('make Stripe send a late payment again', async () => {
     const { orderId } = await buy([{ variantId: PRINT, qty: 1 }]);
     await send('checkout.session.expired', sessionOf(orderId));
-    failNextBatch();
+    failNextBatch(1);
     await expect(pay(orderId)).rejects.toThrow('database busy');
     expect(await statusOf(orderId)).toBe('expired');
+  });
+});
+
+describe('bot check', () => {
+  const cart = (botToken?: string) =>
+    post(
+      JSON.stringify({
+        cartId: crypto.randomUUID(),
+        botToken,
+        items: [{ variantId: CARD, qty: 1, unitPence: 200 }],
+      }),
+    );
+
+  it('lets only verified visitors reserve stock once it is switched on', async () => {
+    env.TURNSTILE_SECRET_KEY = 'secret';
+    expect((await cart()).status).toBe(403);
+    expect((await post('not json')).status).toBe(403);
+    expect(requests).toHaveLength(0);
+    failures = [() => Response.json({ success: false })];
+    expect((await cart('bad')).status).toBe(403);
+    failures = [() => Promise.reject(new Error('timeout'))];
+    expect((await cart('good')).status).toBe(403);
+    expect(await stockOf(CARD)).toBe(50);
+    failures = [() => Response.json({ success: true })];
+    expect((await cart('good')).status).toBe(200);
+    env.TURNSTILE_SECRET_KEY = undefined;
   });
 });
 
@@ -546,5 +624,245 @@ describe('origins', () => {
     expect(preflight.headers.get('Access-Control-Allow-Origin')).toBe(SITE);
     expect((await call('/orders')).status).toBe(404);
     expect((await call('/checkout')).headers.get('Access-Control-Allow-Origin')).toBeNull();
+  });
+});
+
+async function paidOrder(items: Item[] = [{ variantId: PRINT, qty: 1 }]) {
+  const order = await buy(items);
+  await pay(order.orderId);
+  await finishWork();
+  return order;
+}
+
+async function conflictOrder() {
+  const { orderId } = await buy([{ variantId: PRINT, qty: 1 }]);
+  await send('checkout.session.expired', sessionOf(orderId));
+  await setStock(PRINT, 0);
+  await pay(orderId);
+  await finishWork();
+  return orderId;
+}
+
+describe('emails', () => {
+  const number = (orderId: string) => `PS-${orderId.slice(0, 8).toUpperCase()}`;
+
+  it('confirms a sale once to the customer and once to the owner', async () => {
+    const { orderId } = await paidOrder([
+      { variantId: PRINT, qty: 1 },
+      { variantId: CARD, qty: 2 },
+    ]);
+    await pay(orderId);
+    await finishWork();
+    await worker.scheduled(null, env);
+    expect(sent.map(({ to }) => to)).toEqual(['buyer@example.com', 'support@paperseal.uk']);
+    const [customer, owner] = sent;
+    expect(customer.subject).toContain(number(orderId));
+    expect(customer.text).toContain('1 × New Eastbourne Flower Bed (A3): £28.00');
+    expect(customer.text).toContain('UK home delivery: £2.99\nTotal: £34.99');
+    expect(customer.key).toBe(`${orderId}/customer_paid`);
+    expect(owner.subject).toBe(`New sale: ${number(orderId)}, £34.99`);
+    expect(owner.text).toContain(`/orders/${orderId}`);
+    expect(owner.text).not.toMatch(/Test Buyer|Test Street|buyer@/);
+  });
+
+  it('shows free delivery', async () => {
+    await setStock(PRINT, 2);
+    await paidOrder([{ variantId: PRINT, qty: 2 }]);
+    expect(sent[0].text).toContain('UK home delivery: Free');
+  });
+
+  it('tells only the owner about a payment that cannot be fulfilled', async () => {
+    const orderId = await conflictOrder();
+    expect(sent.map(({ subject }) => subject)).toEqual([
+      `Refund needed: ${number(orderId)}, £30.99`,
+    ]);
+  });
+
+  it('keeps an email queued until it can be sent, for a day at most', async () => {
+    env.RESEND_API_KEY = '';
+    await paidOrder();
+    expect(sent).toHaveLength(0);
+    env.RESEND_API_KEY = 're_fake';
+    failures = [
+      () => Promise.reject(new Error('Stripe is down')),
+      () => new Response(null, { status: 500 }),
+    ];
+    await worker.scheduled(null, env);
+    expect(sent).toHaveLength(0);
+    failures = [() => new Response(null, { status: 500 })];
+    await worker.scheduled(null, env);
+    expect(sent.map(({ to }) => to)).toEqual(['support@paperseal.uk']);
+    await env.DB.prepare('UPDATE emails SET created_at = created_at - 90000').run();
+    await worker.scheduled(null, env);
+    expect(sent).toHaveLength(1);
+  });
+});
+
+describe('private page', () => {
+  const ADMIN = 'https://admin.test';
+  const visit = (path: string, init?: RequestInit, access: unknown = {}) =>
+    admin.fetch(new Request(ADMIN + path, init), env, { ...background, access });
+  const read = async (path: string) => (await visit(path)).text();
+  const submit = (path: string, fields: Record<string, string> = {}, origin = ADMIN) =>
+    visit(path, {
+      method: 'POST',
+      headers: { Origin: origin },
+      body: new URLSearchParams(fields),
+    });
+
+  it('shows and changes nothing without a Cloudflare sign-in', async () => {
+    const { orderId } = await paidOrder();
+    for (const path of ['/', '/stock', `/orders/${orderId}`]) {
+      const response = await visit(path, undefined, null);
+      expect(response.status).toBe(403);
+      expect(await response.text()).toBe('Sign-in required');
+    }
+    const init = {
+      method: 'POST',
+      headers: { Origin: ADMIN },
+      body: new URLSearchParams({ variant: CARD, change: '1' }),
+    };
+    expect((await visit('/stock', init, null)).status).toBe(403);
+    expect(await stockOf(CARD)).toBe(50);
+  });
+
+  it('rejects forms sent from another site', async () => {
+    const response = await submit('/stock', { variant: CARD, change: '1' }, 'https://evil.example');
+    expect(response.status).toBe(403);
+    expect(await stockOf(CARD)).toBe(50);
+  });
+
+  it('lists paid and stuck orders but not carts being paid', async () => {
+    expect(await read('/')).toContain('No orders yet.');
+    const paid = await paidOrder();
+    const paying = await buy([{ variantId: CARD, qty: 1 }]);
+    const list = await read('/');
+    expect(list).toContain(paid.orderId);
+    expect(list).toContain('To send');
+    expect(list).not.toContain(paying.orderId);
+    await age(3 * 60 * 60);
+    expect(await read('/')).toContain('Stuck: check Stripe');
+  });
+
+  it('shows stock and changes it one unit at a time', async () => {
+    await buy([{ variantId: CARD, qty: 2 }]);
+    const row = (text: string, id: string) => text.split(`id="${id}"`)[1].split('</tr>')[0];
+    expect(row(await read('/stock'), CARD)).toMatch(/<td>48<\/td>\s*<td>2<\/td>/);
+    expect(row(await read('/stock'), 'PS-PR-001:small')).toContain('Not counted');
+    const added = await submit('/stock', { variant: CARD, change: '1' });
+    expect(added.status).toBe(303);
+    expect(added.headers.get('Location')).toBe(`/stock#${CARD}`);
+    expect(await stockOf(CARD)).toBe(49);
+    await submit('/stock', { variant: PRINT, change: '-1' });
+    expect((await submit('/stock', { variant: PRINT, change: '-1' })).status).toBe(409);
+    expect((await submit('/stock', { variant: 'unknown', change: '1' })).status).toBe(409);
+    expect(await stockOf(PRINT)).toBe(0);
+    failNextRun();
+    await expect(submit('/stock', { variant: CARD, change: '1' })).rejects.toThrow('database busy');
+  });
+
+  it('shows where to send an order, straight from Stripe and safely', async () => {
+    const { orderId } = await paidOrder();
+    const response = await visit(`/orders/${orderId}`);
+    expect(response.headers.get('Cache-Control')).toBe('no-store');
+    expect(response.headers.get('Content-Security-Policy')).toContain("default-src 'none'");
+    const text = await response.text();
+    expect(text).toContain('1 Test Street<br />Eastbourne<br />BN20 0AA');
+    expect(text).toContain('&#60;b&#62;Test Buyer');
+    expect(text).not.toContain('<b>Test Buyer');
+    expect(text).toContain('https://dashboard.stripe.com/test/payments/pi_1');
+    env.STRIPE_SECRET_KEY = 'rk_fake';
+    expect(await read(`/orders/${orderId}`)).toContain('dashboard.stripe.com/payments/pi_1');
+    env.STRIPE_SECRET_KEY = 'sk_test_fake';
+    failures = [() => new Response(null, { status: 500 })];
+    expect(await read(`/orders/${orderId}`)).toContain('Stripe did not answer');
+    const stored = await env.DB.prepare('SELECT * FROM orders').all();
+    expect(JSON.stringify(stored.results)).not.toMatch(/Buyer|Street|example\.com|7700/);
+  });
+
+  it('marks an order as sent and emails the tracking once', async () => {
+    const { orderId } = await paidOrder();
+    expect((await submit(`/orders/${orderId}/sent`, { tracking: ' ' })).status).toBe(400);
+    await submit(`/orders/${orderId}/sent`, { tracking: 'InPost 123' });
+    await finishWork();
+    await submit(`/orders/${orderId}/sent`, { tracking: 'InPost 124' });
+    await finishWork();
+    expect(await statusOf(orderId)).toBe('sent');
+    expect(sent.slice(2).map(({ to, text }) => [to, text.includes('InPost 123')])).toEqual([
+      ['buyer@example.com', true],
+    ]);
+    const text = await read(`/orders/${orderId}`);
+    expect(text).toContain('InPost 124');
+    expect(text).toContain('Dispatch notice to the customer: sent');
+  });
+
+  it('returns stock after a refund only when asked, and only once', async () => {
+    const kept = await paidOrder([{ variantId: CARD, qty: 2 }]);
+    await submit(`/orders/${kept.orderId}/refunded`);
+    expect(await statusOf(kept.orderId)).toBe('refunded');
+    expect(await stockOf(CARD)).toBe(48);
+    const returned = await paidOrder([{ variantId: CARD, qty: 2 }]);
+    await submit(`/orders/${returned.orderId}/sent`, { tracking: 'X' });
+    await submit(`/orders/${returned.orderId}/refunded`, { restock: 'yes' });
+    await submit(`/orders/${returned.orderId}/refunded`, { restock: 'yes' });
+    expect(await stockOf(CARD)).toBe(48);
+    expect(await read(`/orders/${returned.orderId}`)).not.toContain('Mark as refunded');
+    await submit(`/orders/${returned.orderId}/sent`, { tracking: 'Y' });
+    expect(await statusOf(returned.orderId)).toBe('refunded');
+  });
+
+  it('drops the unsent emails of a refunded order, and sends new ones first', async () => {
+    env.RESEND_API_KEY = '';
+    const refunded = await paidOrder([{ variantId: CARD, qty: 1 }]);
+    await submit(`/orders/${refunded.orderId}/refunded`);
+    for (let count = 0; count < 5; count += 1) await paidOrder([{ variantId: CARD, qty: 1 }]);
+    await env.DB.prepare('UPDATE emails SET created_at = created_at - 60').run();
+    env.RESEND_API_KEY = 're_fake';
+    const { orderId } = await paidOrder([{ variantId: CARD, qty: 1 }]);
+    expect(sent[0].key).toContain(orderId);
+    await worker.scheduled(null, env);
+    expect(sent).toHaveLength(12);
+    expect(sent.some(({ key }) => key.includes(refunded.orderId))).toBe(false);
+  });
+
+  it('closes a conflict without inventing stock', async () => {
+    const orderId = await conflictOrder();
+    const text = await read(`/orders/${orderId}`);
+    expect(text).toContain('Paid after its items were released');
+    expect(text).not.toContain('Put every item back');
+    await submit(`/orders/${orderId}/refunded`, { restock: 'yes' });
+    expect(await statusOf(orderId)).toBe('refunded');
+    expect(await stockOf(PRINT)).toBe(0);
+  });
+
+  it('releases a stuck order, but not one that may still be paid', async () => {
+    const { orderId } = await buy([{ variantId: PRINT, qty: 1 }]);
+    await submit(`/orders/${orderId}/release`);
+    expect(await statusOf(orderId)).toBe('pending');
+    await age(3 * 60 * 60);
+    await env.DB.prepare('UPDATE orders SET stripe_session_id = NULL').run();
+    expect(await read(`/orders/${orderId}`)).toContain('Release items');
+    await submit(`/orders/${orderId}/release`);
+    expect(await statusOf(orderId)).toBe('expired');
+    expect(await stockOf(PRINT)).toBe(1);
+    expect(await read(`/orders/${orderId}`)).toContain('expired');
+  });
+
+  it('copes with missing delivery details, free delivery and unsent emails', async () => {
+    env.RESEND_API_KEY = '';
+    await setStock(PRINT, 2);
+    const { orderId } = await paidOrder([{ variantId: PRINT, qty: 2 }]);
+    Object.assign(sessionOf(orderId), { collected_information: null });
+    const text = await read(`/orders/${orderId}`);
+    expect(text).toContain('Delivery free');
+    expect(text).toContain('Confirmation to the customer: not sent yet');
+    expect(text).toContain('buyer@example.com');
+  });
+
+  it('answers 404 for what does not exist', async () => {
+    expect((await visit('/orders/unknown')).status).toBe(404);
+    expect((await visit('/nothing')).status).toBe(404);
+    expect((await submit('/orders/unknown/sent', { tracking: 'X' })).status).toBe(404);
+    expect((await submit('/nothing')).status).toBe(404);
   });
 });

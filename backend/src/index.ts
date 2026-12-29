@@ -1,4 +1,6 @@
+import { isHuman } from './bot-check';
 import { checkout, closeStaleOrders } from './checkout';
+import { sendEmails } from './emails';
 import type { Env } from './env';
 import { findOrder, listStock, markPaid, release } from './orders';
 import { variants } from '../../src/domain/shop';
@@ -29,7 +31,12 @@ async function stock(env: Env): Promise<Record<string, number>> {
   );
 }
 
-async function webhook(request: Request, env: Env): Promise<Response> {
+/** Lets work finish after the answer has been sent. */
+export interface Background {
+  waitUntil(work: Promise<unknown>): void;
+}
+
+async function webhook(request: Request, env: Env, background: Background): Promise<Response> {
   const event = await readEvent(
     env.STRIPE_WEBHOOK_SECRET,
     request.headers.get('Stripe-Signature'),
@@ -46,6 +53,7 @@ async function webhook(request: Request, env: Env): Promise<Response> {
       event.data.object.payment_status === 'paid'
     ) {
       await markPaid(env.DB, orderId);
+      background.waitUntil(sendEmails(env));
     }
   }
   return new Response('ok');
@@ -63,16 +71,23 @@ async function route(request: Request, env: Env, origin: string): Promise<Respon
       return Response.json({ error: 'try_later' }, { status: 429 });
     }
     const input: unknown = await request.json().catch(() => null);
+    if (!(await isHuman(env, (input as { botToken?: unknown } | null)?.botToken))) {
+      return Response.json({ error: 'try_later' }, { status: 403 });
+    }
     const { status, body } = await checkout(env, origin, input);
     return Response.json(body, { status });
   }
   return Response.json({ error: 'not_found' }, { status: 404 });
 }
 
-export async function handleRequest(request: Request, env: Env): Promise<Response> {
+export async function handleRequest(
+  request: Request,
+  env: Env,
+  background: Background,
+): Promise<Response> {
   if (request.method === 'POST' && new URL(request.url).pathname === '/stripe/webhook') {
     // An unexpected failure answers 500 on its own, and Stripe sends the event again.
-    return webhook(request, env);
+    return webhook(request, env, background);
   }
 
   const requested = request.headers.get('Origin') ?? '';
@@ -102,5 +117,8 @@ export async function handleRequest(request: Request, env: Env): Promise<Respons
 
 export default {
   fetch: handleRequest,
-  scheduled: (_event: unknown, env: Env) => closeStaleOrders(env),
+  async scheduled(_event: unknown, env: Env) {
+    await closeStaleOrders(env);
+    await sendEmails(env);
+  },
 };

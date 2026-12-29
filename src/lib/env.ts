@@ -8,6 +8,7 @@ const envSchema = z.object({
   PUBLIC_UMAMI_WEBSITE_ID: z.string().optional(),
   PUBLIC_UMAMI_URL: z.string().optional(),
   PUBLIC_SHOP_API_URL: z.string().optional(),
+  PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
 });
 
 export const env = envSchema.parse(import.meta.env);

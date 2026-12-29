@@ -50,6 +50,7 @@
 .cart-line__quantity {
   display: inline-flex;
   width: fit-content;
+  grid-column: 2 / -1;
   align-items: center;
   border: 0.06rem solid var(--color-rule);
   border-radius: var(--radius-small);
@@ -75,7 +76,8 @@
 }
 
 .cart-line__remove {
-  justify-self: end;
+  grid-column: 2 / -1;
+  justify-self: start;
   min-height: 1.5rem;
   border-width: 0 0 0.08rem;
   color: var(--color-ink);
@@ -180,7 +182,24 @@
 }
 
 .cart-line__note:empty,
-.cart-message:empty,
 .cart-summary__hint:empty {
   display: none;
+}
+
+/* Stays in the page while empty, so screen readers announce what appears in it. */
+.cart-message:empty {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+@media (width >= 30rem) {
+  .cart-line__quantity {
+    grid-column: auto;
+  }
+
+  .cart-line__remove {
+    grid-column: auto;
+    justify-self: end;
+  }
 }

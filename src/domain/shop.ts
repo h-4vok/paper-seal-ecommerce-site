@@ -41,3 +41,9 @@ export const variants = new Map<string, Variant>([
     },
   ]),
 ]);
+
+/** A product as shown to people. Falls back to its code for products no longer sold. */
+export function variantName(variantId: string): string {
+  const variant = variants.get(variantId);
+  return variant ? `${variant.title} (${variant.detail})` : variantId;
+}

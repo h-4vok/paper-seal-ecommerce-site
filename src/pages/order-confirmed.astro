@@ -35,7 +35,7 @@ const { confirmed, header } = copy.cart;
 
 <script>
   import { orderNumber } from '../domain/shop-rules';
-  import { emptyCart, readCart } from '../lib/cart';
+  import { readCart, removePaid } from '../lib/cart';
 
   const orderId = new URLSearchParams(location.search).get('order') ?? '';
   const number = document.querySelector<HTMLElement>('[data-order-number]');
@@ -43,6 +43,7 @@ const { confirmed, header } = copy.cart;
     number.textContent = (number.dataset.template ?? '').replace('{number}', orderNumber(orderId));
     number.hidden = false;
     // Only the cart that was paid: another one may have been started since.
-    if (readCart().orderId === orderId) emptyCart();
+    const cart = readCart();
+    if (cart.orderId === orderId) removePaid(cart);
   }
 </script>

@@ -9,6 +9,10 @@
   "triggers": { "crons": ["*/15 * * * *"] },
   "vars": {
     "ALLOWED_ORIGINS": "http://localhost:4321,https://staging--paperseal.netlify.app,https://deploy-preview-*--paperseal.netlify.app",
+    "EMAIL_FROM": "The Paper Seal Studio <orders@paperseal.uk>",
+    "OWNER_EMAIL": "support@paperseal.uk",
+    // Replaced by the real address once the admin Worker is deployed.
+    "ADMIN_URL": "http://localhost:8788",
   },
   // Checkouts one address may start per minute.
   "ratelimits": [

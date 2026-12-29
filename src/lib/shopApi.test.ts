@@ -36,11 +36,12 @@ describe('shop backend', () => {
   it('sends the cart with the prices the visitor saw', async () => {
     const answer = { orderId: 'order-1', url: 'https://checkout.stripe.com/c/pay/1' };
     request.mockResolvedValueOnce(Response.json(answer));
-    expect(await startCheckout(cart, () => 200)).toEqual(answer);
+    expect(await startCheckout(cart, () => 200, 'token')).toEqual(answer);
     const [url, init] = request.mock.calls[0];
     expect(url).toBe(`${API}/checkout`);
     expect(JSON.parse(String(init?.body))).toEqual({
       cartId: 'cart-1',
+      botToken: 'token',
       items: [{ variantId: 'PS-GC-001', qty: 2, unitPence: 200 }],
     });
   });

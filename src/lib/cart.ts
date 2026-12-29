@@ -8,8 +8,9 @@ export interface CartItem {
 export interface Cart {
   id: string;
   items: CartItem[];
-  /** The order last sent to payment. */
+  /** The order last sent to payment, and what was in it. */
   orderId?: string;
+  ordered?: CartItem[];
 }
 
 const KEY = 'paperseal-cart';
@@ -24,7 +25,12 @@ export function readCart(): Cart {
   try {
     const saved = JSON.parse(localStorage.getItem(KEY) ?? '') as Partial<Cart>;
     if (typeof saved.id === 'string' && Array.isArray(saved.items)) {
-      return { id: saved.id, items: saved.items.filter(isItem), orderId: saved.orderId };
+      return {
+        id: saved.id,
+        items: saved.items.filter(isItem),
+        orderId: saved.orderId,
+        ordered: Array.isArray(saved.ordered) ? saved.ordered.filter(isItem) : undefined,
+      };
     }
   } catch {
     // Nothing saved yet, or storage is unavailable: start with an empty cart.
@@ -43,7 +49,14 @@ export function saveCart(cart: Cart): boolean {
   return true;
 }
 
-export const emptyCart = () => saveCart({ id: crypto.randomUUID(), items: [] });
+/** Takes the paid order out and keeps anything added since, as a new cart. */
+export function removePaid(cart: Cart): boolean {
+  const paid = { ...cart, items: cart.ordered ?? cart.items };
+  const items = cart.items
+    .map((item) => ({ ...item, qty: item.qty - qtyOf(paid, item.variantId) }))
+    .filter(isItem);
+  return saveCart({ id: crypto.randomUUID(), items });
+}
 
 export const countUnits = ({ items }: Cart) => items.reduce((sum, { qty }) => sum + qty, 0);
 

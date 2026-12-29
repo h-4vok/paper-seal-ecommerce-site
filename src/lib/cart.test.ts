@@ -1,10 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   countUnits,
-  emptyCart,
   onCart,
   qtyOf,
   readCart,
+  removePaid,
   saveCart,
   withQty,
   type Cart,
@@ -28,15 +28,37 @@ afterEach(() => vi.unstubAllGlobals());
 const cartOf = (items: Cart['items']): Cart => ({ id: 'cart-1', items });
 
 describe('cart', () => {
-  it('starts empty, keeps what is saved and gets a new id once emptied', () => {
+  it('starts empty, keeps what is saved and gets a new id once paid', () => {
     expect(readCart().items).toEqual([]);
     const cart = { ...cartOf([{ variantId: PRINT, qty: 2 }]), orderId: 'order-1' };
     expect(saveCart(cart)).toBe(true);
     expect(readCart()).toEqual(cart);
-    emptyCart();
+    removePaid(readCart());
     expect(readCart().items).toEqual([]);
     expect(readCart().id).not.toBe('cart-1');
     expect(readCart().orderId).toBeUndefined();
+  });
+
+  it('keeps what was added after going to payment', () => {
+    const ordered = [{ variantId: CARD, qty: 1 }];
+    saveCart({
+      ...cartOf([
+        { variantId: CARD, qty: 3 },
+        { variantId: PRINT, qty: 1 },
+      ]),
+      orderId: 'order-1',
+      ordered,
+    });
+    expect(readCart().ordered).toEqual(ordered);
+    removePaid(readCart());
+    expect(readCart()).toMatchObject({
+      items: [
+        { variantId: CARD, qty: 2 },
+        { variantId: PRINT, qty: 1 },
+      ],
+      orderId: undefined,
+      ordered: undefined,
+    });
   });
 
   it('ignores saved data it cannot use', () => {
