@@ -261,7 +261,7 @@ describe('checkout', () => {
       'shipping_options[0][shipping_rate_data][fixed_amount][amount]': '299',
       'shipping_address_collection[allowed_countries][0]': 'GB',
       'phone_number_collection[enabled]': 'true',
-      'payment_method_types[0]': 'card',
+      'allowed_payment_method_types[0]': 'card',
       'metadata[order_id]': order.orderId,
       success_url: `${SITE}/order-confirmed?order=${order.orderId}`,
       cancel_url: `${SITE}/cart`,

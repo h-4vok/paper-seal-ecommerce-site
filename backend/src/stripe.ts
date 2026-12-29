@@ -59,7 +59,7 @@ function sessionParams(order: NewOrder, siteOrigin: string) {
     locale: 'en-GB',
     // Only methods that confirm at once: a delayed one would outlive the stock reservation.
     // Apple Pay and Google Pay are part of `card`.
-    payment_method_types: ['card', 'link'],
+    allowed_payment_method_types: ['card', 'link'],
     expires_at: Math.floor(Date.now() / 1000) + SESSION_SECONDS,
     success_url: `${siteOrigin}/order-confirmed?order=${order.id}`,
     cancel_url: `${siteOrigin}/cart`,
@@ -112,7 +112,9 @@ export async function createSession(
         body,
       });
       if (!response.ok) {
-        console.error(`Stripe refused to create a session: ${response.status}`);
+        // Only the reason: Stripe's answer can repeat part of the key.
+        const reason = (await response.text()).replace(/(sk|rk)_\w+/g, 'KEY');
+        console.error(`Stripe refused to create a session: ${response.status} ${reason}`);
         return null;
       }
       const session = (await response.json()) as Session;

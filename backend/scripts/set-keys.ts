@@ -1,43 +1,30 @@
-// Asks for the test shop's keys and stores them in Cloudflare. Nothing is shown or saved here.
-// Press Enter to skip one. Usage: tsx set-keys.ts
+// Sends the keys in backend/.env.keys (ignored by Git) to the test shop in Cloudflare, without
+// showing them. Empty ones are skipped. Usage: tsx set-keys.ts
 import { execFileSync } from 'node:child_process';
-import { createInterface } from 'node:readline';
-import { Writable } from 'node:stream';
+import { readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
 
-const shop = 'backend/wrangler.jsonc';
-const admin = 'backend/wrangler.admin.jsonc';
-const keys = [
-  // Only test keys: with a live one, the test shop would charge real cards.
-  { name: 'STRIPE_SECRET_KEY', starts: /^(rk|sk)_test_/, workers: [shop, admin] },
-  { name: 'STRIPE_WEBHOOK_SECRET', starts: /^whsec_/, workers: [shop] },
-  { name: 'RESEND_API_KEY', starts: /^re_/, workers: [shop, admin] },
-];
-
-const hidden = new Writable({ write: (_chunk, _encoding, done) => done() });
-const input = createInterface({ input: process.stdin, output: hidden, terminal: true });
-input.on('SIGINT', () => process.exit(1));
-const ask = (question: string) =>
-  new Promise<string>((resolve) => {
-    process.stdout.write(question);
-    input.question('', (answer) => {
-      process.stdout.write('\n');
-      resolve(answer.trim());
-    });
-  });
-
-for (const { name, starts, workers } of keys) {
-  let value = await ask(`Paste ${name} (hidden), then Enter: `);
-  while (value && !starts.test(value)) {
-    value = await ask(`That is not a test ${name}. It must match ${starts.source}. Try again: `);
-  }
-  if (!value) continue;
-  for (const config of workers) {
-    execFileSync(
-      process.execPath,
-      ['node_modules/wrangler/bin/wrangler.js', 'secret', 'put', name, '--config', config],
-      { input: value, stdio: ['pipe', 'ignore', 'inherit'] },
-    );
-  }
-  console.log(`${name} saved.`);
+const saved = parseEnv(readFileSync('backend/.env.keys', 'utf8'));
+// Only test keys: with a live one, the test shop would charge real cards.
+const formats: Record<string, RegExp> = {
+  STRIPE_SECRET_KEY: /^(rk|sk)_test_/,
+  STRIPE_WEBHOOK_SECRET: /^whsec_/,
+  RESEND_API_KEY: /^re_/,
+};
+const names = Object.keys(formats).filter((name) => saved[name]);
+for (const name of names) {
+  if (!formats[name].test(saved[name]!)) throw new Error(`${name} is not a test key.`);
 }
-input.close();
+
+const upload = (config: string, wanted: string[]) => {
+  if (wanted.length === 0) return;
+  const input = JSON.stringify(Object.fromEntries(wanted.map((name) => [name, saved[name]])));
+  const command = ['node_modules/wrangler/bin/wrangler.js', 'secret', 'bulk', '--config', config];
+  execFileSync(process.execPath, command, { input, stdio: ['pipe', 'ignore', 'inherit'] });
+  console.log(`${config}: ${wanted.join(', ')}`);
+};
+upload('backend/wrangler.jsonc', names);
+upload(
+  'backend/wrangler.admin.jsonc',
+  names.filter((name) => name !== 'STRIPE_WEBHOOK_SECRET'),
+);

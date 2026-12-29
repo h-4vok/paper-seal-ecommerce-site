@@ -2,7 +2,7 @@
 
 Stage 1 is a rehearsal with Stripe test cards: no real money moves. Stage 2 is the launch.
 
-Type every key yourself when the command asks for it. Never paste one in a chat, a file or a commit.
+Keep keys only in `backend/.env.keys`. Never paste one in a chat, a commit or any other file.
 
 ## Stage 1: rehearsal
 
@@ -35,8 +35,8 @@ Type every key yourself when the command asks for it. Never paste one in a chat,
 5. `netlify.toml` points `staging` and the deploy previews at the test shop. The bot check uses Cloudflare's
    published test keys there, so the rehearsal can run by itself.
 
-The owner then types the two Stripe keys and the Resend key. One command asks for each and refuses live Stripe
-keys:
+The owner then copies `backend/.env.keys.example` to `backend/.env.keys`, which Git ignores, and fills in the two
+Stripe keys and the Resend key. This command sends them to the test shop and refuses live Stripe keys:
 
 ```powershell
 bun run backend:keys
