@@ -181,7 +181,7 @@ beforeAll(async () => {
     STRIPE_API_URL: undefined,
     RESEND_API_URL: undefined,
     TURNSTILE_SECRET_KEY: undefined,
-    STRIPE_SECRET_KEY: 'sk_test_fake',
+    STRIPE_SECRET_KEY: 'sk_fake',
     STRIPE_WEBHOOK_SECRET: 'whsec_test',
   };
   for (const file of readdirSync(migrations).sort()) {
@@ -601,6 +601,21 @@ describe('bot check', () => {
   });
 });
 
+describe('live payments', () => {
+  it('stay off without a real bot check', async () => {
+    env.STRIPE_SECRET_KEY = 'rk_live_fake';
+    for (const secret of [undefined, '1x0000000000000000000000000000000AA']) {
+      env.TURNSTILE_SECRET_KEY = secret;
+      const body = { cartId: crypto.randomUUID(), botToken: 'x', items: [] };
+      expect((await post(JSON.stringify(body))).status).toBe(403);
+    }
+    env.STRIPE_SECRET_KEY = 'sk_fake';
+    env.TURNSTILE_SECRET_KEY = undefined;
+    expect(requests).toHaveLength(0);
+    expect(await stockOf(CARD)).toBe(50);
+  });
+});
+
 describe('origins', () => {
   const body = JSON.stringify({
     cartId: '0b8f5c1e-4a52-4f0e-9d3b-6a7c8d9e0f10',
@@ -663,6 +678,14 @@ describe('emails', () => {
     expect(owner.subject).toBe(`New sale: ${number(orderId)}, £34.99`);
     expect(owner.text).toContain(`/orders/${orderId}`);
     expect(owner.text).not.toMatch(/Test Buyer|Test Street|buyer@/);
+  });
+
+  it('sends every email of the test shop to the owner', async () => {
+    env.STRIPE_SECRET_KEY = 'rk_test_fake';
+    await paidOrder();
+    env.STRIPE_SECRET_KEY = 'sk_fake';
+    expect(sent.map(({ to }) => to)).toEqual(['support@paperseal.uk', 'support@paperseal.uk']);
+    expect(sent.every(({ subject }) => subject.startsWith('[TEST] '))).toBe(true);
   });
 
   it('shows free delivery', async () => {
@@ -770,10 +793,10 @@ describe('private page', () => {
     expect(text).toContain('1 Test Street<br />Eastbourne<br />BN20 0AA');
     expect(text).toContain('&#60;b&#62;Test Buyer');
     expect(text).not.toContain('<b>Test Buyer');
-    expect(text).toContain('https://dashboard.stripe.com/test/payments/pi_1');
-    env.STRIPE_SECRET_KEY = 'rk_fake';
-    expect(await read(`/orders/${orderId}`)).toContain('dashboard.stripe.com/payments/pi_1');
+    expect(text).toContain('https://dashboard.stripe.com/payments/pi_1');
     env.STRIPE_SECRET_KEY = 'sk_test_fake';
+    expect(await read(`/orders/${orderId}`)).toContain('dashboard.stripe.com/test/payments/pi_1');
+    env.STRIPE_SECRET_KEY = 'sk_fake';
     failures = [() => new Response(null, { status: 500 })];
     expect(await read(`/orders/${orderId}`)).toContain('Stripe did not answer');
     const stored = await env.DB.prepare('SELECT * FROM orders').all();

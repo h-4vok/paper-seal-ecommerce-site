@@ -248,7 +248,9 @@ const toJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003
       return;
     }
     refused = answer.variantIds ?? [];
-    if (answer.error === 'already_paid') removePaid(readCart());
+    const latest = readCart();
+    // Another tab may have come back from paying and already left only what is unpaid.
+    if (answer.error === 'already_paid' && latest.id === cart.id) removePaid(latest);
     if (answer.error === 'sold_out') await refreshStock();
     setOpening(false);
     message.textContent = copy.messages[answer.error] ?? copy.messages.try_later;
@@ -283,6 +285,8 @@ const toJson = (value: unknown) => JSON.stringify(value).replaceAll('<', '\\u003
           widget = (window as unknown as { turnstile: Turnstile }).turnstile.render(container, {
             sitekey,
             appearance: 'interaction-only',
+            // The normal box is 300px wide, too much for the smallest phones.
+            size: container.clientWidth < 300 ? 'compact' : 'normal',
             callback: finish,
             'error-callback': () => finish(),
             // A visitor solving a challenge gets as long as Cloudflare allows.

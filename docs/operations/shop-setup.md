@@ -44,11 +44,13 @@ bun run backend:keys
 
 ### Rehearsal checks
 
+In the test shop every email goes to the owner, marked `[TEST]`, because anyone can type any address there.
+
 - Buy with test card `4242 4242 4242 4242`: order, stock and both emails are right.
 - Buy with `4000 0025 0000 3155` (bank approval) and `4000 0000 0000 9995` (declined).
 - Leave a payment page open for 31 minutes: the stock returns.
 - Buy the last unit from two devices at the same time: only one can pay.
-- Mark an order as sent: the customer gets the tracking.
+- Mark an order as sent: the tracking email arrives.
 - Refund an order in Stripe and record it with and without returning stock.
 
 ## Stage 2: launch

@@ -55,10 +55,14 @@ function write(kind: EmailKind, order: OrderDetails, adminUrl: string): Message 
 async function send(env: EmailEnv, id: string, kind: EmailKind): Promise<void> {
   const order = (await orderDetails(env.DB, id))!;
   let to: string | null | undefined = env.OWNER_EMAIL;
-  if (kind === 'customer_paid' || kind === 'customer_sent') {
+  // Anyone can type any address in the public test shop, so its emails all go to the owner.
+  const isTest = env.STRIPE_SECRET_KEY.includes('_test_');
+  if (!isTest && (kind === 'customer_paid' || kind === 'customer_sent')) {
     const session = await getSession(env, order.stripe_session_id!);
     to = session?.customer_details?.email;
   }
+  const message = write(kind, order, env.ADMIN_URL);
+  if (isTest) message.subject = `[TEST] ${message.subject}`;
   if (!to) throw new Error('No address to send to.');
   const response = await fetch(`${env.RESEND_API_URL ?? 'https://api.resend.com'}/emails`, {
     method: 'POST',
@@ -71,7 +75,7 @@ async function send(env: EmailEnv, id: string, kind: EmailKind): Promise<void> {
       from: env.EMAIL_FROM,
       to,
       reply_to: env.OWNER_EMAIL,
-      ...write(kind, order, env.ADMIN_URL),
+      ...message,
     }),
     signal: AbortSignal.timeout(10_000),
   });
