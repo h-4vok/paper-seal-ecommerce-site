@@ -1,0 +1,26 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Test environment only. Production is added when the owner approves the launch.
+  "name": "paperseal-backend-test",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": {
+    "ALLOWED_ORIGINS": "http://localhost:4321,https://staging--paperseal.netlify.app,https://deploy-preview-*--paperseal.netlify.app",
+  },
+  // Checkouts one address may start per minute.
+  "ratelimits": [
+    { "name": "CHECKOUT_LIMIT", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } },
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "paperseal-test",
+      // Local placeholder: replaced by the real id when the test database is created.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

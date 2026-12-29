@@ -6,7 +6,7 @@ export default defineConfig({
     exclude: ['tests/e2e/**', 'tests/snipcart/**', 'node_modules/**', 'dist/**'],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.ts'],
+      include: ['src/**/*.ts', 'backend/src/**/*.ts'],
       exclude: ['**/*.test.ts'],
       thresholds: { lines: 100, functions: 100, branches: 100, statements: 100 },
     },
