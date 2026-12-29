@@ -10,9 +10,16 @@
 
 [context.staging.environment]
   SITE_ORIGIN = "https://staging.paperseal.uk"
+  PUBLIC_SHOP_API_URL = "https://paperseal-backend-test.paperseal-ecommerce-site.workers.dev"
+  PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAHH9MbPXkYlmyoHa"
 
 [context.deploy-preview]
   command = "bun run build"
+
+# The test shop: these values are public, and payments there use Stripe test keys.
+[context.deploy-preview.environment]
+  PUBLIC_SHOP_API_URL = "https://paperseal-backend-test.paperseal-ecommerce-site.workers.dev"
+  PUBLIC_TURNSTILE_SITE_KEY = "0x4AAAAAAHH9MbPXkYlmyoHa"
 
 [context.branch-deploy]
   command = "bun run build"

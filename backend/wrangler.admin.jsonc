@@ -10,15 +10,14 @@
   "vars": {
     "EMAIL_FROM": "The Paper Seal Studio <orders@paperseal.uk>",
     "OWNER_EMAIL": "support@paperseal.uk",
-    // Replaced by the real address once this Worker is deployed.
-    "ADMIN_URL": "http://localhost:8788",
+    "ADMIN_URL": "https://paperseal-admin-test.paperseal-ecommerce-site.workers.dev",
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "paperseal-test",
       // The same database as wrangler.jsonc.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "2a9d656e-ffa8-4caa-b547-457933f9504d",
     },
   ],
 }

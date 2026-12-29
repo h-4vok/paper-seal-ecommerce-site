@@ -11,8 +11,7 @@
     "ALLOWED_ORIGINS": "http://localhost:4321,https://staging--paperseal.netlify.app,https://deploy-preview-*--paperseal.netlify.app",
     "EMAIL_FROM": "The Paper Seal Studio <orders@paperseal.uk>",
     "OWNER_EMAIL": "support@paperseal.uk",
-    // Replaced by the real address once the admin Worker is deployed.
-    "ADMIN_URL": "http://localhost:8788",
+    "ADMIN_URL": "https://paperseal-admin-test.paperseal-ecommerce-site.workers.dev",
   },
   // Checkouts one address may start per minute.
   "ratelimits": [
@@ -22,8 +21,7 @@
     {
       "binding": "DB",
       "database_name": "paperseal-test",
-      // Local placeholder: replaced by the real id when the test database is created.
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "2a9d656e-ffa8-4caa-b547-457933f9504d",
       "migrations_dir": "migrations",
     },
   ],
